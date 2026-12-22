@@ -15,7 +15,7 @@ blueprint:
       worker: foreman
       x-model: fable
       x-web: true               # the only step that can search the web and read pages
-      x-subagents: true         # its agent may start subagents, since it starts a reader for each line of inquiry, and reads pages through the subagent web-fetch. Only plan and review have this too
+      x-subagents: true         # its agent may start subagents, since it starts a reader for each line of inquiry, and reads pages through the subagent web-fetch. Only plan, build and review have this too
       x-may: edit               # it may change files, but not commit, push or open a pull request, so a page that steers it can't have it push: read, edit or change
       x-services: none          # the repo's services that are up while it runs: none, data, all, or a list of their names
       prompt: { file: stages/research.md }
@@ -47,8 +47,10 @@ blueprint:
     build:
       worker: foreman
       x-model: opus
+      x-subagents: true         # it starts one reader of what the round changed, for defects, so that it fixes them before review
       x-may: change
       x-services: data          # the repo's databases and caches, such as postgres and redis
+      x-findings: true          # the grade and class of each finding of its reader's that it confirmed go to hive's log, which shows whether the reader is worth its cost
       prompt: { file: stages/build.md }
       outputs: What changed, and how each Done when item is met.
       to: review
