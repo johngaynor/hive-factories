@@ -3,5 +3,5 @@
 This repo holds the factories that [hive](https://github.com/johngaynor/hive)'s spaces extend, each a folder in `factories/`. All of it tells agents what to do.
 
 - **The tests run against hive at the commit in `hive-commit`,** which `just setup` fetches into `.hive-under-test/`. They import hive's code from there by its path. The repo has no packages of its own.
-- **An area is a test file's name without `.test.ts`,** so `hive test reads` runs `test/reads.test.ts`. `reads` checks that hive reads every factory, and `default` and `docs` check what those two factories must say.
+- **An area is a test file's name without `.test.ts`,** so `hive test reads` runs `test/reads.test.ts`. `reads` checks that hive reads every factory, `default` and `docs` check what those two factories must say, and `workflows` checks the workflow files in `.github/workflows/`.
 - **A factory that uses a new key of hive's passes only once `hive-commit` names a commit of hive that reads the key.** So move `hive-commit` in the same change.

@@ -36,7 +36,9 @@ What is here tells agents what to do, so a space names a commit, and gets a chan
 
 ## Tests
 
-`just test` checks that hive reads each factory, and that each still says what it must. `just test reads` runs only `test/reads.test.ts`. It needs `just`, `curl` and Node 24.3 or newer.
+`just test` checks that hive reads each factory, that each still says what it must, and that the workflows in `.github/workflows/` run when they must. `just test reads` runs only `test/reads.test.ts`. It needs `just`, `curl` and Node 24.3 or newer.
+
+The tests run on GitHub on each pull request, and on `main` after each merge.
 
 The tests run hive's own code, at the commit that the file `hive-commit` names. `just test` first runs `just setup`, which fetches that commit from GitHub into `.hive-under-test/` and installs its packages there. It fetches nothing when the folder holds that commit already.
 

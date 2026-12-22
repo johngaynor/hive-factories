@@ -1,15 +1,18 @@
-# Runs the tests on each pull request, as the check tests, so that no factory that hive can't read, or that no longer says what it must, reaches main.
+# Runs the tests on each pull request, as the check tests, so that no factory that hive can't read, or that no longer says what it must, reaches main. Runs them on main too, after each merge, so that main has a run that says whether it passes.
 name: Tests
 
-on: pull_request
+on:
+  pull_request:
+  push:
+    branches: [main]
 
 permissions:
   contents: read
 
-# A newer push to the same pull request cancels the run before it.
+# A newer push to the same pull request cancels the run before it. A run on main is never cancelled by a later one, since each commit there has a group of its own.
 concurrency:
-  group: tests-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  group: tests-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   tests:
