@@ -22,7 +22,33 @@ for (const [what, rule] of TESTS_RULES) {
   });
 }
 
-for (const file of ["tests.yml"]) {
+/** Each row is what hive-latest.yml has, and the lines that say so, as in TESTS_RULES. */
+const HIVE_LATEST_RULES: [what: string, rule: RegExp][] = [
+  ["runs each day at 09:17 UTC, and by hand", /^on:\n  schedule:\n    - cron: "17 9 \* \* \*"\n  workflow_dispatch:\n(?! )/m],
+  ["has the job hive-latest", /^jobs:\n  hive-latest:\n    runs-on: /m],
+  [
+    "puts the checked SHA of hive's main in hive-commit, and then runs just test",
+    /^ +commit=\$\(git ls-remote https:\/\/github\.com\/johngaynor\/hive\.git refs\/heads\/main \| cut -f1\)\n +if ! \[\[ \$commit =~ \^\[0-9a-f\]\{40\}\$ \]\]; then\n +echo .* >&2\n +exit 1\n +fi\n +echo "Testing against hive at \$commit"\n +echo "\$commit" > hive-commit\n      - run: just test$/m,
+  ],
+];
+for (const [what, rule] of HIVE_LATEST_RULES) {
+  test(`hive-latest.yml ${what}`, () => {
+    assert.match(read("hive-latest.yml"), rule);
+  });
+}
+
+/** Each row is what hive-latest.yml must not have, and what would say that it does. */
+const HIVE_LATEST_BANS: [what: string, ban: RegExp][] = [
+  ["has no job tests, so that it is never taken for the required check", /^  tests:/m],
+  ["can't write to the repo", /contents: write/],
+];
+for (const [what, ban] of HIVE_LATEST_BANS) {
+  test(`hive-latest.yml ${what}`, () => {
+    assert.doesNotMatch(read("hive-latest.yml"), ban);
+  });
+}
+
+for (const file of ["tests.yml", "hive-latest.yml"]) {
   test(`${file} uses each action at a 40-character commit SHA`, () => {
     const uses = read(file).split("\n").filter((line) => /^\s*(- )?uses:/.test(line));
     assert.notDeepEqual(uses, [], "there are actions to check");
