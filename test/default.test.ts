@@ -4,6 +4,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { REVIEW_ROLE, firstStep, graphOf, readFactory } from "../.hive-under-test/src/factory/factory.ts";
+import { checkParameters } from "./parameters.ts";
+import type { Shipped } from "./parameters.ts";
 
 const DEFAULT = path.join(import.meta.dirname, "../factories/default");
 
@@ -261,3 +263,18 @@ for (const [labels, step] of FIRST) {
     assert.equal(firstStep(readFactory(DEFAULT), labels), step);
   });
 }
+
+const BRITISH = "Write the Plan in British English.";
+/** Each row is a parameter of the default factory that is not additional_instructions at the end of a prompt, which every step and worker has but plan. */
+const PARAMETERS: Shipped[] = [
+  ["build", "commit_message", "Start it with the ticket.", "by the repo's own rules for commits: your work before the merge in section 3, the merge itself, and each fix after a failed run.", "Where the repo has none, write a Conventional Commits message whose type is the card's type, such as `feat: export orders as CSV`.", "Start it with the ticket.", "- Leave nothing behind:"],
+  ["fast", "commit_message", "Name the ticket.", "Commit on the card's branch by the repo's own rules for commits.", "Where the repo has none, write a Conventional Commits message whose type is the card's, such as `fix: keep the timer from firing twice`.", "Name the ticket.", "Don't skip the repo's commit hooks:"],
+  ["pr", "pr_title", "Where it has none, use the card's title.", "Write the title by the repo's rules.", "Where it has none, write it as the build step's commits are written, such as `feat: export orders as CSV`.", "Where it has none, use the card's title.", "3. Write the description,"],
+  ["pr", "issue_link", "closes", "give that link on the next line.", "Put no word such as `Closes` or `Fixes` before it, since that would close the issue when the pull request merges.", "Put `Closes` before it, so that the issue closes when the pull request merges.", "- **Try it:**"],
+  ["plan", "more_done_when_rules", "- **Name the customer.** Each item says who it is for.", "A card that stops at the API can't be checked by anyone using the product.", "", "- **Name the customer.** Each item says who it is for.", "If you end up with more than seven items,"],
+  ["plan", "additional_instructions", { text: BRITISH }, "what you already tried. Don't work around it.", "", BRITISH, "## Example"],
+  ["review", "review_leave_out", "Leave out only style.", "Put the most severe first.", "Leave out style, preferences and anything you could not tie to a failure, but for a repeated test case.", "Leave out only style.", "## 4. Check the commits"],
+];
+test("each parameter that the default factory declares reads as its default with nothing given, and can be filled by a factory that extends it", (t) => {
+  checkParameters(t, DEFAULT, "default", PARAMETERS);
+});

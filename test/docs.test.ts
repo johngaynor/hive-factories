@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import { test } from "node:test";
 import { REVIEW_ROLE, readFactory } from "../.hive-under-test/src/factory/factory.ts";
+import { checkParameters } from "./parameters.ts";
 
 const DEFAULT = path.join(import.meta.dirname, "../factories/default");
 const DOCS = path.join(import.meta.dirname, "../factories/docs");
@@ -62,3 +63,7 @@ for (const [step, what, rule] of DOCS_RULES) {
     assert.match(readFactory(DOCS).steps[step]!.prompt, rule);
   });
 }
+
+test("each step and worker of the docs factory declares additional_instructions alone, which gives nothing by default, and can be filled by a factory that extends it", (t) => {
+  checkParameters(t, DOCS, "docs", []);
+});
