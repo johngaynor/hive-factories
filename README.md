@@ -2,7 +2,7 @@
 
 The factories that [hive](https://github.com/johngaynor/hive)'s spaces extend, in plain [Open Factory Spec](https://github.com/warpdotdev/open-factory-spec).
 
-- **`default`** takes a card through plan, build, review, qa and pr, with a research step first or a fast track for a card with the label for it.
+- **`default`** takes a card through plan, build, review, qa and pr, with a research step first or a fast track for a card with the label for it. Both of its workers, the foreman and the reviewer, work at `xhigh` effort.
 - **`docs`** takes a card that changes only docs through draft, proofread and publish.
 
 ## Layout
