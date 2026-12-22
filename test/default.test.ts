@@ -31,6 +31,7 @@ test("the default factory reads as plan, build, review, qa, pr, with research fi
     ],
   );
   assert.deepEqual(Object.values(factory.agents).map(({ name, role }) => [name, role]), [["foreman", "foreman"], ["reviewer", REVIEW_ROLE]], "the watch merges no commit by itself that a worker with the reviewer's role didn't see");
+  assert.deepEqual(Object.values(factory.agents).map(({ name, effort }) => [name, effort]), [["foreman", "xhigh"], ["reviewer", "xhigh"]], "every step thinks harder, so that review sends fewer cards back to build, and each worker has the level itself, since a factory that imports this one doesn't get its workerDefaults");
   for (const { name, prompt } of [...steps, ...Object.values(factory.agents)]) assert.notEqual(prompt, "", `${name} has a prompt`);
   assert.deepEqual(steps.map(({ model }) => model), ["fable", "opus", "opus", "opus", "opus", "opus", "sonnet"], "research runs on Fable, pr, the mechanical step, on Sonnet, and every other step on Opus");
   assert.equal(factory.steps.fast!.outputs, factory.steps.build!.outputs, "fast hands off what build does");
