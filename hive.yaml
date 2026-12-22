@@ -1,0 +1,5 @@
+# A card that hive makes for this repo becomes an issue of this Linear team.
+issues: LAB
+
+# There is no automerge here on purpose: all of this repo tells agents what to
+# do, so every pull request waits for a human to read it and merge it.
