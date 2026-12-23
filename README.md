@@ -1,9 +1,24 @@
 # hive-factories
 
-The factories that [hive](https://github.com/johngaynor/hive)'s spaces extend, in plain [Open Factory Spec](https://github.com/warpdotdev/open-factory-spec).
+The factories that [hive](https://github.com/johngaynor/hive)'s spaces extend, and the routines that `hive do` runs, in plain [Open Factory Spec](https://github.com/warpdotdev/open-factory-spec).
+
+The factories:
 
 - **`default`** takes a card through plan, build, review, qa and pr, with a research step first or a fast track for a card with the label for it. Both of its workers, the foreman and the reviewer, work at `xhigh` effort.
 - **`docs`** takes a card that changes only docs through draft, proofread and publish.
+
+The routines, each with the `description` in its `factory.yaml`:
+
+- **`dead-code`**: Finds the code, tests, files and dependencies that nothing in the repo uses, on the latest commit of the default branch, and gives one card that lists them to check and clean up
+- **`doc-promises`**: Maps every promise in the repo's README and docs to the test that shows it, on the latest commit of the default branch, and gives one card that lists each promise that no test shows, those where the doc says more than the code first
+- **`flaky-tests`**: Runs the repo's tests many times on the latest commit of the default branch, and gives one card that lists each test that passes in some runs and fails in others
+- **`guard`**: Reads what keeps hive's agents in bounds, on the latest commit of the default branch, and gives one card that lists each promise of docs/what-an-agent-can-do.md that doesn't hold
+- **`lessons`**: Reads the repo's last 100 merged pull requests for the faults that keep coming back, and gives one card that proposes a line for REVIEW.md or a CLAUDE.md for each one seen on 3 or more
+- **`promises`**: Reads what the repo's README.md promises, on the latest commit of the default branch, and gives one card that lists each promise that the code breaks or that no test shows
+- **`security`**: Looks through the repo for security vulnerabilities on the latest commit of the default branch, and gives one card that lists each with how it could be used and how bad it is
+- **`test-analysis`**: Runs the repo's tests 3 times at once on the latest commit of the default branch, reads its last 30 days of runs, and gives one card that says where the runs lose time, such as a long tail, a slow start, idle processors, a slow test file, a slow machine or a long wait in line
+
+hive still runs its own copies of the routines, until it imports these.
 
 ## Layout
 
@@ -32,11 +47,36 @@ workers: { include: [foreman, reviewer] }
 blueprint: { extends: base/default }
 ```
 
-What is here tells agents what to do, so a space names a commit, and gets a change only when it names a newer one.
+Each routine is a folder in `routines/`, with the same three kinds of file:
+
+```
+routines/
+  <name>/
+    factory.yaml
+    workers/<name>/worker.md
+    stages/<step>.md
+```
+
+A routine in hive can import one of them in the same way, with two files:
+
+```yaml
+# routines/dead-code/imports/base.yaml, in hive
+source: johngaynor/hive-factories@<the commit's 40-character SHA>
+path: routines/dead-code
+blueprints: { include: [dead-code] }
+workers: { include: [finder] }
+```
+
+```yaml
+# routines/dead-code/factory.yaml, in hive
+blueprint: { extends: base/dead-code }
+```
+
+What is here tells agents what to do, so a space or a routine in hive names a commit, and gets a change only when it names a newer one.
 
 ## Tests
 
-`just test` checks that hive reads each factory, that each still says what it must, and that the workflows in `.github/workflows/` run when they must. `just test reads` runs only `test/reads.test.ts`. It needs `just`, `curl` and Node 24.3 or newer.
+`just test` checks that hive reads each factory and each routine, that each still says what it must, and that the workflows in `.github/workflows/` run when they must. `just test reads` runs only `test/reads.test.ts`, and `just test routines` only `test/routines.test.ts`, which checks what the routines' prompts say. It needs `just`, `curl` and Node 24.3 or newer.
 
 The tests run on GitHub on each pull request, on `main` after each merge, and each day against hive's latest commit. A red `Hive latest` run, which is the daily one, means that `hive-commit` can't move to hive's `main` yet without a change here.
 
