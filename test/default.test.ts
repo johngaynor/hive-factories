@@ -13,8 +13,8 @@ test("the default factory reads as plan, build, review, qa, pr, with research fi
   const factory = readFactory(DEFAULT);
   assert.equal(factory.first, "plan");
   assert.deepEqual(factory.labelled, [
-    { label: "Flow/research", step: "research" },
-    { label: "Flow/fast", step: "fast" },
+    { labels: ["Flow/research"], step: "research" },
+    { labels: ["Flow/fast"], step: "fast" },
   ]);
   assert.equal(factory.mainAgent, "foreman");
   const steps = Object.values(factory.steps);
