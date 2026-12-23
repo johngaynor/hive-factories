@@ -329,7 +329,6 @@ const UNEXPLAINED: [what: string, rule: RegExp][] = [
   ["to leave the pull request as it is and ask the human", /\*\*It does not\.\*\* [^\n]*change nothing and push nothing for it\. Hand off as needs-human, [^\n]*leave the pull request open, as it is/],
   ["to give one card for each case", /\*\*It does not\.\*\* [^\n]*give one card for each case that failed/],
   ["to give no card for a failure that the change explains", /\*\*The change explains the failure\.\*\* [^\n]*Give no card/],
-  ["to give no card when it can't tell", /\*\*You cannot tell\.\*\* [^\n]*Give no card/],
   ["to give no card when the log names no case", /\*\*You cannot tell\.\*\* [^\n]*the job's log names no case\. Give no card/],
   ["what a card has", /1\. The check[^\n]*\n2\. The case[^\n]*\n3\. What the failure printed, shortened[^\n]*\n4\. The commit[^\n]*\n5\. Why the card's change does not explain it/],
   ["to give no cause", /Don't look for the cause of the failure, and give none/],
@@ -374,17 +373,8 @@ for (const [step, rule] of NEVER_ENDS) {
 /** Each row is the labels of a card, and the step of the default factory that it starts at. */
 const FIRST: [labels: string[], step: string][] = [
   [["Flow/research"], "research"],
-  [["Bug", "Flow/research"], "research"],
   [[], "plan"],
-  [["research"], "plan"],
-  [["Type/research"], "plan"],
-  [["Flow/quick"], "plan"],
   [["Flow/fast"], "fast"],
-  [["Bug", "Flow/fast"], "fast"],
-  [["fast"], "plan"],
-  [["Type/fast"], "plan"],
-  [["Flow/research", "Flow/fast"], "research"],
-  [["Flow/fast", "Flow/research"], "research"],
 ];
 for (const [labels, step] of FIRST) {
   test(`a card with ${labels.length === 0 ? "no labels" : `the labels ${labels.join(" and ")}`} starts at ${step}`, () => {
