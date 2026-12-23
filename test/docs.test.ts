@@ -8,10 +8,10 @@ import { checkParameters } from "./parameters.ts";
 const DEFAULT = path.join(import.meta.dirname, "../factories/default");
 const DOCS = path.join(import.meta.dirname, "../factories/docs");
 
-test("the docs factory reads as draft, proofread, publish, with a reviewer of its own, and shares no step or worker name with the default one", () => {
+test("the docs factory reads as draft, proofread, publish, with a foreman and a reviewer of its own, and shares no step or worker name with the default one", () => {
   const factory = readFactory(DOCS);
   assert.deepEqual([factory.name, factory.repos, factory.first, factory.labelled, factory.mainAgent], ["Docs", [], "draft", [], "writer"]);
-  assert.deepEqual(Object.values(factory.agents).map(({ name, role }) => [name, role === REVIEW_ROLE]), [["editor", true], ["writer", false]]);
+  assert.deepEqual(Object.values(factory.agents).map(({ name, role }) => [name, role]), [["editor", REVIEW_ROLE], ["writer", "foreman"]], "the Open Factory Spec asks for exactly one foreman, which is the blueprint's worker");
   const steps = Object.values(factory.steps);
   assert.deepEqual(
     steps.map(({ name, agent, model, may, next }) => [name, agent, model, may, next]),

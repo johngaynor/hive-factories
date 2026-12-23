@@ -25,10 +25,12 @@ test("the folders in routines/ are those of the routines checked here", () => {
 });
 
 for (const [routine, step, agent, runs, never, pulls, uses, mayStart] of ROUTINES) {
-  test(`the ${routine} routine has one step, with a prompt for it, which says how many runs to make, and for its agent`, () => {
+  test(`the ${routine} routine has one step, with a prompt for it, which says how many runs to make, and for its agent, which is its one worker and its foreman`, () => {
     const folder = path.join(FOLDER, routine);
     assert.deepEqual([readRoutine(folder).name, readRoutine(folder).pulls, readRoutine(folder).uses], [routine, pulls, uses]);
-    const { steps, agents } = readFactory(folder);
+    const { steps, agents, mainAgent } = readFactory(folder);
+    assert.deepEqual(Object.values(agents).map(({ name, role }) => [name, role]), [[agent, "foreman"]], "the Open Factory Spec asks for exactly one foreman");
+    assert.equal(mainAgent, agent, "the blueprint's worker is the foreman");
     assert.deepEqual(Object.values(steps).map(({ name, agent, model, card, web, subagents }) => [name, agent, model, card, web, subagents]), [[step, agent, "opus", "Flow/research", false, mayStart]]);
     assert.match(steps[step]!.prompt, runs);
     for (const { name, prompt } of [steps[step]!, agents[agent]!]) {

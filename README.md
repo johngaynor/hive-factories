@@ -72,6 +72,8 @@ workers: { include: [finder] }
 blueprint: { extends: base/dead-code }
 ```
 
+Each factory and each routine has exactly one worker with `workerRole: foreman`, which is its blueprint's `worker`, as the Open Factory Spec requires.
+
 What is here tells agents what to do, so a space or a routine in hive names a commit, and gets a change only when it names a newer one.
 
 ## Tests
