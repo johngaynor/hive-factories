@@ -5,6 +5,7 @@ The factories that [hive](https://github.com/johngaynor/hive)'s spaces extend, a
 The factories:
 
 - **`default`** takes a card through plan, build, review, qa and pr, with a research step first or a fast track for a card with the label for it. Both of its workers, the foreman and the reviewer, work at `xhigh` effort.
+  - Its automation **`update-readme`** starts a card, at plan, that brings the repo's `README.md` in line with what the code does now. `hive do update-readme` starts it, in a repo whose factory takes it from here with `automations: { include: [update-readme] }` in its import file, beside the bundle, since no bundle brings an automation.
 - **`docs`** takes a card that changes only docs through draft, proofread and publish.
 - **`audit`** is for a read-only audit of a repo to extend. It has the one step, the agent and the rules for the report and the card, and the audit adds what to look for, in the slots `task` and `additional_instructions`. Nothing extends it yet.
 
@@ -32,7 +33,10 @@ factories/
     warp-factory-component-exports.yaml
     workers/<name>/worker.md
     stages/<step>.md
+    automations/<name>/automation.md
 ```
+
+Only `default` has automations. Each is the text of a card, with the step that the card starts at.
 
 `warp-factory-component-exports.yaml` is the spec's export manifest. It has one bundle, named as the folder, that lists the folder's blueprint and all of its workers:
 
@@ -71,7 +75,7 @@ Either way, the factory extends the blueprint:
 blueprint: { extends: base/default }
 ```
 
-Each routine is a folder in `routines/`, with the same four kinds of file:
+Each routine is a folder in `routines/`, with the same kinds of file, but for automations:
 
 ```
 routines/
@@ -116,7 +120,7 @@ What is here tells agents what to do, so a space or a routine in hive names a co
 
 ## Tests
 
-`just test` checks that hive reads each factory and each routine, that each has a bundle of all its parts, that each still says what it must, and that the workflows in `.github/workflows/` run when they must. `just test reads` runs only `test/reads.test.ts`, and `just test routines` only `test/routines.test.ts`, which checks what the routines' prompts say. `just test bundles` runs only `test/bundles.test.ts`, which checks that hive reads an import by each bundle as it reads one by the selectors, and that each manifest lists exactly the workers in its folder. `just test` needs `just`, `curl` and Node 24.3 or newer.
+`just test` checks that hive reads each factory and each routine, that each has a bundle of all its parts but its automations, that each still says what it must, and that the workflows in `.github/workflows/` run when they must. `just test reads` runs only `test/reads.test.ts`, and `just test routines` only `test/routines.test.ts`, which checks what the routines' prompts say. `just test bundles` runs only `test/bundles.test.ts`, which checks that hive reads an import by each bundle as it reads one by the selectors, and that each manifest lists exactly the workers in its folder. `just test` needs `just`, `curl` and Node 24.3 or newer.
 
 The tests run on GitHub on each pull request, on `main` after each merge, and each day against hive's latest commit. A red `Hive latest` run, which is the daily one, means that `hive-commit` can't move to hive's `main` yet without a change here.
 
