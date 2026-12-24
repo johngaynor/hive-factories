@@ -1,0 +1,18 @@
+schemaVersion: "0.2.0"
+name: Audit                     # what a read-only audit extends, and fills with what it looks for
+description: Reads a repo on the latest commit of the default branch for what its task names, and gives one card that lists what it found
+repositories: []                # none, since it works in any repo
+workerDefaults:
+  harness: { type: claude-code, model: "" }
+blueprint:
+  worker: auditor
+  start: { to: audit }
+  stages:
+    audit:                      # it has no key for what its agent may do, since hive refuses one in what a routine extends. That the agent only reads comes from how a routine is run, and not from this file
+      worker: auditor
+      x-hive:
+        model: opus
+        card: Flow/research      # its research step checks the findings and asks which to fix, so the audit doesn't
+      prompt: { file: stages/audit.md }
+      outputs: The report, which says how many findings there are, then each finding with its file and line, and what else the task asks for.
+      to: end
