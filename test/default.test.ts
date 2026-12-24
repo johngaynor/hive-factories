@@ -50,6 +50,23 @@ test("the default factory reads as plan, build, review, qa, pr, with research fi
   assert.deepEqual(graphOf(factory).steps.find(({ name }) => name === "plan")!.gates, [gate], "the graph gives the gate its label");
 });
 
+test("the default factory has exactly three scorers, for the step plan, for the step build and for the whole card", () => {
+  const { scorers } = readFactory(DEFAULT);
+  const same = { labels: [["good", 1], ["gaps", 0.5], ["poor", 0]], passingScore: 0.8, samplingRate: 100, model: "" }; // No model, so that the factory that takes a scorer decides it.
+  assert.deepEqual(
+    scorers.map(({ name, target, labels, passingScore, samplingRate, model }) => ({ name, target, labels: labels.map(({ value, score }) => [value, score]), passingScore, samplingRate, model })),
+    [
+      { name: "Build meets the card", target: { stages: ["build"] }, ...same },
+      { name: "Card done right", target: { scopeMode: "task" }, ...same },
+      { name: "Plan quality", target: { stages: ["plan"] }, ...same },
+    ],
+  );
+  for (const { name, rubric } of scorers) {
+    assert.match(rubric, /^The points:$/m, `the rubric of ${name} has its points`);
+    assert.match(rubric, /\nIn your why[^\n]*$/, `the rubric of ${name} ends with what the judge's why has`);
+  }
+});
+
 /** Each row is what the qa step is told, and the rule that says so. */
 const QA: [what: string, rule: RegExp][] = [
   ["to write a Playwright check for each Done when item that a user sees in the app", /Write a Playwright check for each Done when item that a user sees in the app/],
