@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { REVIEW_ROLE, firstStep, graphOf, readFactory } from "../.hive-under-test/src/factory/factory.ts";
+import { readForCards } from "../.hive-under-test/src/factory/expand.ts";
+import { REVIEW_ROLE, firstStep, graphOf, readFactory, splitTop } from "../.hive-under-test/src/factory/factory.ts";
+import { parseYaml } from "../.hive-under-test/src/factory/schema.ts";
 import { checkParameters } from "./parameters.ts";
 import type { Shipped } from "./parameters.ts";
 
@@ -77,6 +79,19 @@ for (const [scorer, what, rule] of JUDGES) {
     assert.match(readFactory(DEFAULT).scorers.find(({ name }) => name === scorer)!.rubric, rule);
   });
 }
+
+test("the default factory has the automation update-readme, which hive do alone starts, at plan, with a card on README.md that says when it is done", () => {
+  const found = readForCards(DEFAULT).automations.find(({ name }) => name === "update-readme"); // It throws a FactoryError for an automation that hive can't start. readFactory reads none.
+  assert.ok(found, "it is there");
+  assert.equal(found.isOn, true, "it has no enabled: false");
+  assert.equal(found.step, "plan");
+  assert.match(found.text, /\bREADME\.md\b/);
+  assert.match(found.text, /\n## Done when\n\n- /);
+  const file = "automations/update-readme/automation.md";
+  const { stage, triggers } = parseYaml(splitTop(readFileSync(path.join(DEFAULT, file), "utf8"))!.top, file).data as { stage: unknown; triggers: unknown };
+  assert.equal(stage, "plan");
+  assert.deepEqual(triggers, [{ provider: "hive", event: "do" }]);
+});
 
 /** Each row is what the qa step is told, and the rule that says so. */
 const QA: [what: string, rule: RegExp][] = [

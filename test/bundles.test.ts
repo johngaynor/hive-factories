@@ -1,6 +1,7 @@
 // Checks that the export manifest of every factory and every routine here names
-// one bundle with all of its parts, and that hive, at the commit in hive-commit,
-// reads an import by that bundle as it reads one that selects the parts by name.
+// one bundle with all of its parts but its automations, and that hive, at the
+// commit in hive-commit, reads an import by that bundle as it reads one that
+// selects the parts by name.
 import assert from "node:assert/strict";
 import { cpSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";

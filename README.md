@@ -6,6 +6,7 @@ The factories:
 
 - **`default`** takes a card through plan, build, review, qa and pr, with a research step first or a fast track for a card with the label for it. Both of its workers, the foreman and the reviewer, work at `xhigh` effort.
   - Its three scorers each say how a judge grades finished work: **Plan quality** grades the plan that the plan step hands off, **Build meets the card** the commits of the build step, and **Card done right** the whole card once it is through. A score is a measure, and stops no card.
+  - Its automation **`update-readme`** starts a card, at plan, that brings the repo's `README.md` in line with what the code does now. `hive do update-readme` starts it, in a repo whose factory takes it from here with `automations: { include: [update-readme] }` in its import file, beside the bundle, since no bundle brings an automation.
 - **`docs`** takes a card that changes only docs through draft, proofread and publish.
 - **`audit`** is for a read-only audit of a repo to extend. It has the one step, the agent and the rules for the report and the card, and the audit adds what to look for, in the slots `task` and `additional_instructions`. Nothing extends it yet.
 
@@ -34,7 +35,10 @@ factories/
     workers/<name>/worker.md
     stages/<step>.md
     scorers/<slug>/scorer.md
+    automations/<name>/automation.md
 ```
+
+Only `default` has automations. Each is the text of a card, with the step that the card starts at.
 
 `warp-factory-component-exports.yaml` is the spec's export manifest. It has one bundle, named as the folder, that lists the folder's blueprint and all of its workers:
 
@@ -73,7 +77,7 @@ Either way, the factory extends the blueprint:
 blueprint: { extends: base/default }
 ```
 
-Each routine is a folder in `routines/`, with the same kinds of file, but no scorers:
+Each routine is a folder in `routines/`, with the same kinds of file, but no scorers and no automations:
 
 ```
 routines/
