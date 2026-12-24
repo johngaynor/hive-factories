@@ -15,7 +15,7 @@ labels:
 passingScore: 0.8
 samplingRate: 100
 ---
-Grade the plan that the plan step handed off, against the card's text. Go by the card and the hand-off. Read the repo only to check that a file which the plan names is there, unless the plan says that it is new.
+Grade the plan that the plan step handed off, against the card's text. Go by the card and the hand-off. Read the repo only to check that a file which the plan names is there, unless the plan says that it is new. When the hand-off cuts the card into slices in place of a plan, points 2, 3 and 5 hold, since each slice gets a plan of its own.
 
 The points:
 

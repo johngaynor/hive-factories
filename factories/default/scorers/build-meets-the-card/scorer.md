@@ -20,7 +20,7 @@ Grade what the build step did, against the card's text. Read the commits that th
 The points:
 
 1. The commits meet each Done when item of the card.
-2. Each of those items has a test in the commits that would fail without the change, unless the plan or the card says that nobody can show it.
+2. Each of those items has a test in the commits that would fail without the change, unless it changes no behaviour, as with a doc or a refactor, or the card or the hand-off says that nobody can show it.
 3. The last run of the tests for this step, in the lines of the log that you were given, passed. With no such line, this point fails.
 4. The commits change nothing that the card doesn't ask for, and nothing that the card puts out of scope.
 5. The hand-off says nothing that the commits don't do.

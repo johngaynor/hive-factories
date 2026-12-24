@@ -67,6 +67,17 @@ test("the default factory has exactly three scorers, for the step plan, for the 
   }
 });
 
+/** Each row is a scorer, what its judge is told so that it doesn't mark good work down, and the rule that says so. */
+const JUDGES: [scorer: string, what: string, rule: RegExp][] = [
+  ["Plan quality", "which points hold for a card that is cut into slices", /When the hand-off cuts the card into slices in place of a plan, points 2, 3 and 5 hold/],
+  ["Build meets the card", "which items need no new test, by the card and the hand-off, since it isn't given the plan", /\n2\. [^\n]*unless it changes no behaviour, as with a doc or a refactor, or the card or the hand-off says that nobody can show it\.\n/],
+];
+for (const [scorer, what, rule] of JUDGES) {
+  test(`the judge of ${scorer} is told ${what}`, () => {
+    assert.match(readFactory(DEFAULT).scorers.find(({ name }) => name === scorer)!.rubric, rule);
+  });
+}
+
 /** Each row is what the qa step is told, and the rule that says so. */
 const QA: [what: string, rule: RegExp][] = [
   ["to write a Playwright check for each Done when item that a user sees in the app", /Write a Playwright check for each Done when item that a user sees in the app/],
