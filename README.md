@@ -6,6 +6,7 @@ The factories:
 
 - **`default`** takes a card through plan, build, review, qa and pr, with a research step first or a fast track for a card with the label for it. Both of its workers, the foreman and the reviewer, work at `xhigh` effort.
 - **`docs`** takes a card that changes only docs through draft, proofread and publish.
+- **`audit`** is for a read-only audit of a repo to extend. It has the one step, the agent and the rules for the report and the card, and the audit adds what to look for, in the slots `task` and `additional_instructions`. Nothing extends it yet.
 
 The routines, each with the `description` in its `factory.yaml`:
 
