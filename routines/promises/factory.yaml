@@ -10,8 +10,9 @@ blueprint:
   stages:
     verify:
       worker: verifier
-      x-model: opus
-      x-card: Flow/research      # its research step checks the findings and asks which to fix, so the routine doesn't
+      x-hive:
+        model: opus
+        card: Flow/research      # its research step checks the findings and asks which to fix, so the routine doesn't
       prompt: { file: stages/verify.md }
       outputs: How many promises README.md makes and how each stands, then each that is broken, kept and not shown, or not settled, with its line and its sentence, and a line for each that is kept and shown.
       to: end
