@@ -74,6 +74,8 @@ blueprint: { extends: base/dead-code }
 
 Each factory and each routine has exactly one worker with `workerRole: foreman`, which is its blueprint's `worker`, as the Open Factory Spec requires.
 
+hive's own keys in a `factory.yaml`, such as `model` and `may` on a step, are under `x-hive`, as the spec recommends for a runtime's own settings. So what is here needs a hive that reads `x-hive`, as the one that `hive-commit` names does.
+
 What is here tells agents what to do, so a space or a routine in hive names a commit, and gets a change only when it names a newer one.
 
 ## Tests

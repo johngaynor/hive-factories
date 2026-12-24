@@ -10,8 +10,9 @@ blueprint:
   stages:
     check:
       worker: checker
-      x-model: opus
-      x-card: Flow/research      # its research step checks the findings and asks which to fix, so the routine doesn't
+      x-hive:
+        model: opus
+        card: Flow/research      # its research step checks the findings and asks which to fix, so the routine doesn't
       prompt: { file: stages/check.md }
       outputs: How many promises there are and how many hold, then each hole, each promise that nothing keeps and each that no test shows, and last each promise that is kept and shown, with the place that keeps it and its test's file.
       to: end

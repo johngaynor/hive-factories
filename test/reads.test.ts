@@ -1,6 +1,6 @@
 // Checks that hive, at the commit in hive-commit, reads every factory and every routine here.
 import assert from "node:assert/strict";
-import { cpSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -29,6 +29,15 @@ test("there are routines to read", () => {
 for (const name of routines) {
   test(`hive reads the ${name} routine with no problem`, () => {
     readRoutine(path.join(ROUTINES, name)); // It throws a FactoryError that lists every problem.
+  });
+}
+
+for (const folder of [...names.map((name) => path.join(FACTORIES, name)), ...routines.map((name) => path.join(ROUTINES, name))]) {
+  test(`the factory.yaml in ${path.relative(path.dirname(FACTORIES), folder)} has no key that starts with x- but x-hive`, () => {
+    const text = readFileSync(path.join(folder, "factory.yaml"), "utf8");
+    // A key is at the start of a line, or after the { or , of a mapping in one line.
+    const keys = [...text.matchAll(/(?:^|[{,])[ \t]*["']?(x-[\w-]+)["']?[ \t]*:/gm)].map(([, key]) => key);
+    assert.deepEqual(keys.filter((key) => key !== "x-hive"), []);
   });
 }
 
