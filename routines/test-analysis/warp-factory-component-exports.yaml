@@ -1,0 +1,5 @@
+schemaVersion: "0.2.0"
+bundles:
+  test-analysis:
+    blueprints: [test-analysis]
+    workers: [analyst]

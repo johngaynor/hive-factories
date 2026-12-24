@@ -28,11 +28,32 @@ Each factory is a folder in `factories/`, whole by itself, as a factory is in hi
 factories/
   default/
     factory.yaml
+    warp-factory-component-exports.yaml
     workers/<name>/worker.md
     stages/<step>.md
 ```
 
-A space's factory imports one of them by its folder, at one commit, and extends its blueprint:
+`warp-factory-component-exports.yaml` is the spec's export manifest. It has one bundle, named as the folder, that lists the folder's blueprint and all of its workers:
+
+```yaml
+# factories/default/warp-factory-component-exports.yaml
+schemaVersion: "0.2.0"
+bundles:
+  default:
+    blueprints: [default]
+    workers: [foreman, reviewer]
+```
+
+A space's factory imports one of them by its folder, at one commit, and extends its blueprint. The import selects the parts by the bundle's name:
+
+```yaml
+# imports/base.yaml
+source: johngaynor/hive-factories@<the commit's 40-character SHA>
+path: factories/default
+bundles: [default]
+```
+
+Or it selects each part by its own name, which comes to the same:
 
 ```yaml
 # imports/base.yaml
@@ -42,17 +63,20 @@ blueprints: { include: [default] }
 workers: { include: [foreman, reviewer] }
 ```
 
+Either way, the factory extends the blueprint:
+
 ```yaml
 # factory.yaml
 blueprint: { extends: base/default }
 ```
 
-Each routine is a folder in `routines/`, with the same three kinds of file:
+Each routine is a folder in `routines/`, with the same four kinds of file:
 
 ```
 routines/
   <name>/
     factory.yaml
+    warp-factory-component-exports.yaml
     workers/<name>/worker.md
     stages/<step>.md
 ```
@@ -63,14 +87,25 @@ A routine in hive can import one of them in the same way, with two files:
 # routines/dead-code/imports/base.yaml, in hive
 source: johngaynor/hive-factories@<the commit's 40-character SHA>
 path: routines/dead-code
-blueprints: { include: [dead-code] }
-workers: { include: [finder] }
+bundles: [dead-code]
 ```
 
 ```yaml
 # routines/dead-code/factory.yaml, in hive
 blueprint: { extends: base/dead-code }
 ```
+
+With selectors in place of the bundle, the import file is:
+
+```yaml
+# routines/dead-code/imports/base.yaml, in hive
+source: johngaynor/hive-factories@<the commit's 40-character SHA>
+path: routines/dead-code
+blueprints: { include: [dead-code] }
+workers: { include: [finder] }
+```
+
+An import by `bundles` needs a hive that reads them, as the one that `hive-commit` names does, and a commit of this repo that has the manifests.
 
 Each factory and each routine has exactly one worker with `workerRole: foreman`, which is its blueprint's `worker`, as the Open Factory Spec requires.
 
@@ -80,7 +115,7 @@ What is here tells agents what to do, so a space or a routine in hive names a co
 
 ## Tests
 
-`just test` checks that hive reads each factory and each routine, that each still says what it must, and that the workflows in `.github/workflows/` run when they must. `just test reads` runs only `test/reads.test.ts`, and `just test routines` only `test/routines.test.ts`, which checks what the routines' prompts say. It needs `just`, `curl` and Node 24.3 or newer.
+`just test` checks that hive reads each factory and each routine, that each has a bundle of all its parts, that each still says what it must, and that the workflows in `.github/workflows/` run when they must. `just test reads` runs only `test/reads.test.ts`, and `just test routines` only `test/routines.test.ts`, which checks what the routines' prompts say. `just test bundles` runs only `test/bundles.test.ts`, which checks that hive reads an import by each bundle as it reads one by the selectors, and that each manifest lists exactly the workers in its folder. `just test` needs `just`, `curl` and Node 24.3 or newer.
 
 The tests run on GitHub on each pull request, on `main` after each merge, and each day against hive's latest commit. A red `Hive latest` run, which is the daily one, means that `hive-commit` can't move to hive's `main` yet without a change here.
 
