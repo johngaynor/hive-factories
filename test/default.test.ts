@@ -52,6 +52,34 @@ test("the default factory reads as plan, build, review, qa, pr, with research fi
   assert.deepEqual(graphOf(factory).steps.find(({ name }) => name === "plan")!.gates, [gate], "the graph gives the gate its label");
 });
 
+test("the default factory has exactly three scorers, for the step plan, for the step build and for the whole card", () => {
+  const { scorers } = readFactory(DEFAULT);
+  const same = { labels: [["good", 1], ["gaps", 0.5], ["poor", 0]], passingScore: 0.8, samplingRate: 100, model: "" }; // No model, so that the factory that takes a scorer decides it.
+  assert.deepEqual(
+    scorers.map(({ name, target, labels, passingScore, samplingRate, model }) => ({ name, target, labels: labels.map(({ value, score }) => [value, score]), passingScore, samplingRate, model })),
+    [
+      { name: "Build meets the card", target: { stages: ["build"] }, ...same },
+      { name: "Card done right", target: { scopeMode: "task" }, ...same },
+      { name: "Plan quality", target: { stages: ["plan"] }, ...same },
+    ],
+  );
+  for (const { name, rubric } of scorers) {
+    assert.match(rubric, /^The points:$/m, `the rubric of ${name} has its points`);
+    assert.match(rubric, /\nIn your why[^\n]*$/, `the rubric of ${name} ends with what the judge's why has`);
+  }
+});
+
+/** Each row is a scorer, what its judge is told so that it doesn't mark good work down, and the rule that says so. */
+const JUDGES: [scorer: string, what: string, rule: RegExp][] = [
+  ["Plan quality", "which points hold for a card that is cut into slices", /When the hand-off cuts the card into slices in place of a plan, points 2, 3 and 5 hold/],
+  ["Build meets the card", "which items need no new test, by the card and the hand-off, since it isn't given the plan", /\n2\. [^\n]*unless it changes no behaviour, as with a doc or a refactor, or the card or the hand-off says that nobody can show it\.\n/],
+];
+for (const [scorer, what, rule] of JUDGES) {
+  test(`the judge of ${scorer} is told ${what}`, () => {
+    assert.match(readFactory(DEFAULT).scorers.find(({ name }) => name === scorer)!.rubric, rule);
+  });
+}
+
 test("the default factory has the automation update-readme, which hive do alone starts, at plan, with a card on README.md that says when it is done", () => {
   const found = readForCards(DEFAULT).automations.find(({ name }) => name === "update-readme"); // It throws a FactoryError for an automation that hive can't start. readFactory reads none.
   assert.ok(found, "it is there");
