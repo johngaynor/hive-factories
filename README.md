@@ -4,7 +4,7 @@ The factories that [hive](https://github.com/johngaynor/hive)'s spaces extend, a
 
 The factories:
 
-- **`default`** takes a card through plan, build, review, qa and pr, with a research step first or a fast track for a card with the label for it. Both of its workers, the foreman and the reviewer, work at `xhigh` effort.
+- **`default`** takes a card through plan, build, review, qa and pr, with a research step first or a fast track for a card with the label for it.
   - Its three scorers each say how a judge grades finished work: **Plan quality** grades the plan that the plan step hands off, **Build meets the card** the commits of the build step, and **Card done right** the whole card once it is through. A score is a measure, and stops no card.
   - Its automation **`update-readme`** starts a card, at plan, that brings the repo's `README.md` in line with what the code does now. `hive do update-readme` starts it, in a repo whose factory takes it from here with `automations: { include: [update-readme] }` in its import file, beside the bundle, since no bundle brings an automation.
 - **`docs`** takes a card that changes only docs through draft, proofread and publish.
