@@ -1,6 +1,6 @@
 // Checks that the default factory still says what it must.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { readForCards } from "../.hive-under-test/src/factory/expand.ts";
@@ -11,7 +11,7 @@ import type { Shipped } from "./parameters.ts";
 
 const DEFAULT = path.join(import.meta.dirname, "../factories/default");
 
-test("the default factory reads as plan, build, review, qa, pr, with research first for a card with its label, and fast straight to pr for a card with its own", () => {
+test("the default factory reads as plan, build, review, pr, with research first for a card with its label, and fast straight to pr for a card with its own", () => {
   const factory = readFactory(DEFAULT);
   assert.equal(factory.first, "plan");
   assert.deepEqual(factory.labelled, [
@@ -27,25 +27,21 @@ test("the default factory reads as plan, build, review, qa, pr, with research fi
       ["fast", "foreman", [], [["pr", undefined]]],
       ["plan", "foreman", ["approve-plan"], [["build", undefined]]],
       ["build", "foreman", [], [["review", undefined]]],
-      ["review", "reviewer", [], [["qa", "Nothing must be fixed."], ["build", "Something must be fixed."]]],
-      ["qa", "foreman", [], [["pr", "Every item that shows in the app was seen to work, or there was nothing to try."], ["build", "An item didn't work."]]],
+      ["review", "reviewer", [], [["pr", "Nothing must be fixed."], ["build", "Something must be fixed."]]],
       ["pr", "foreman", [], [["end", "The pull request is open and has all of the work."], ["review", "You settled a conflict, fixed a failed check or made the changes of the human's review, and have not pushed it."]]],
     ],
   );
   assert.deepEqual(Object.values(factory.agents).map(({ name, role }) => [name, role]), [["foreman", "foreman"], ["reviewer", REVIEW_ROLE]], "the watch merges no commit by itself that a worker with the reviewer's role didn't see");
   assert.deepEqual(Object.values(factory.agents).map(({ name, effort }) => [name, effort]), [["foreman", ""], ["reviewer", ""]], "neither worker has an effort level, so Claude Code's own default holds at every step, since xhigh cost more than 3 times as much a run and no figure showed better work for it");
   for (const { name, prompt } of [...steps, ...Object.values(factory.agents)]) assert.notEqual(prompt, "", `${name} has a prompt`);
-  assert.deepEqual(steps.map(({ model }) => model), ["fable", "opus", "opus", "opus", "opus", "opus", "sonnet"], "research runs on Fable, pr, the mechanical step, on Sonnet, and every other step on Opus");
+  assert.deepEqual(steps.map(({ model }) => model), ["fable", "opus", "opus", "opus", "opus", "sonnet"], "research runs on Fable, pr, the mechanical step, on Sonnet, and every other step on Opus");
   assert.equal(factory.steps.fast!.outputs, factory.steps.build!.outputs, "fast hands off what build does");
   assert.deepEqual(steps.filter(({ web }) => web).map(({ name }) => name), ["research"], "no step that builds or pushes reads strangers' pages");
   assert.deepEqual(steps.filter(({ subagents }) => subagents).map(({ name }) => name), ["research", "plan", "build", "review"], "only research, which reads pages through one and has a reader for each line of inquiry, plan, which has a reader check its Plan cold, build, which has one reader look for defects before it hands off, and review, which has three readers, may start subagents");
-  assert.deepEqual(steps.map(({ name, may }) => [name, may]), [["research", "edit"], ["fast", "change"], ["plan", "change"], ["build", "change"], ["review", "read"], ["qa", "change"], ["pr", "change"]], "the step that reads them may not push, and the reviewer may only read");
+  assert.deepEqual(steps.map(({ name, may }) => [name, may]), [["research", "edit"], ["fast", "change"], ["plan", "change"], ["build", "change"], ["review", "read"], ["pr", "change"]], "the step that reads them may not push, and the reviewer may only read");
   assert.deepEqual(graphOf(factory).steps.map(({ may }) => may), steps.map(({ may }) => may), "the graph has them too");
   assert.deepEqual(steps.filter(({ findings }) => findings).map(({ name }) => name), ["plan", "build", "review"], "only plan, whose reader's confirmed gaps show whether it is worth its cost, build, for what its reader found, and review give their findings to the log");
   assert.deepEqual(steps.filter(({ card }) => card !== "").map(({ name, card }) => [name, card]), [["pr", "Flow/fast"]], "only pr gives cards, which start at fast");
-  assert.deepEqual(steps.map(({ services }) => services), ["none", "data", "none", "data", "all", "all", "all"], "fast and build have the data, and review, qa and pr the whole stack, which stays up across them");
-  assert.deepEqual(graphOf(factory).steps.map(({ services }) => services), ["none", "data", "none", "data", "all", "all", "all"], "the graph has them too");
-  assert.deepEqual(steps.filter(({ keepServices }) => keepServices).map(({ name }) => name), ["pr"], "only pr leaves the stack up while its pull request is open");
   assert.deepEqual(steps.filter(({ testsFirst }) => testsFirst).map(({ name }) => name), ["fast"], "only the fast track's runs of the tests go out before the others");
   const gate = { name: "approve-plan", prompt: "Approve the plan, or say what to change.", outputs: "Approved, or what to change.", when: "The card has the label approve-plan of the group Flow.", label: "Flow/approve-plan" };
   assert.deepEqual(factory.steps.plan!.gates, [gate], "plan asks only a card with the label Flow/approve-plan");
@@ -93,28 +89,17 @@ test("the default factory has the automation update-readme, which hive do alone 
   assert.deepEqual(triggers, [{ provider: "hive", event: "do" }]);
 });
 
-/** Each row is what the qa step is told, and the rule that says so. */
-const QA: [what: string, rule: RegExp][] = [
-  ["to write a Playwright check for each Done when item that a user sees in the app", /Write a Playwright check for each Done when item that a user sees in the app/],
-  ["to drive the app at its 127.0.0.1 URL from .hive-services.env, as a user would", /`127\.0\.0\.1` URL[^\n]*`\.hive-services\.env`[^\n]*as a user would/],
-  ["to take a screenshot at each item", /a screenshot at each item/],
-  ["to run the checks with hive test, naming an area only where the repo's instructions let one run just those checks", /Run them with `hive test`[^\n]*name an area only where the repo's instructions let one area run just those checks/],
-  ["to remove every file it wrote, so that git status is as it was", /remove every file you wrote[^\n]*`git status` shows what it showed before you began/],
-  ["to make no commit", /Make no commit/],
-  ["to change no source file", /Change no source file/],
-  ["to hand off each item, seen to work or not", /each Done when item that shows in the app, seen to work or not/],
-  ["to name the folder that hive test kept", /`Kept Playwright's output of this run in <folder>`[^\n]*name that folder/],
-  ["to go on to pr with no .hive-services.env", /\*\*Go on to the pr step at once\*\*[^\n]*\n\n(?:- [^\n]*\n)*- [^\n]*no `\.hive-services\.env`/],
-  ["to go on to pr with no command service up", /\*\*Go on to the pr step at once\*\*[^\n]*\n\n(?:- [^\n]*\n)*- [Nn]o `command` service is up/],
-  ["to go on to pr when the repo's tests don't run Playwright", /\*\*Go on to the pr step at once\*\*[^\n]*\n\n(?:- [^\n]*\n)*- [^\n]*tests don't run Playwright/],
-  ["to say why it went on to pr", /\*\*Go on to the pr step at once\*\*, saying why in your hand-off/],
-  ["to send the card back to build with what failed when an item didn't work", /\*\*An item didn't work\.\*\*[^\n]*back to the build step[^\n]*what failed/],
-];
-for (const [what, rule] of QA) {
-  test(`the qa step is told ${what}`, () => {
-    assert.match(readFactory(DEFAULT).steps.qa!.prompt, rule);
-  });
-}
+test("the default factory's factory.yaml asks for no local services, and speaks of none, nor of a qa step", () => {
+  assert.doesNotMatch(readFileSync(path.join(DEFAULT, "factory.yaml"), "utf8"), /services|stack|\bqa\b/i); // Read as text, since hive may pass over a key that it doesn't know.
+});
+
+test("no prompt of the default factory speaks of a qa step, of a card's running stack or of what Playwright left", () => {
+  const files = readdirSync(DEFAULT, { recursive: true, encoding: "utf8" }).filter((file) => file.endsWith(".md"));
+  assert.notDeepEqual(files, []);
+  for (const file of files) {
+    assert.doesNotMatch(readFileSync(path.join(DEFAULT, file), "utf8"), /\bqa\b|\.hive-services\.env|playwright|running app|(?:card's|running|whole) stack|\*\*Proof:\*\*/i, file);
+  }
+});
 
 /** Each row is what the review step is told of its three readers, and the rule that says so. */
 const READERS: [what: string, rule: RegExp][] = [
@@ -261,7 +246,7 @@ const FAST: [what: string, rule: RegExp][] = [
   ["to be done only when hive test --changed passes", /done only when `hive test --changed` passes/],
   ["not to run hive test with no areas", /Don't run `hive test` with no areas/],
   ["to say that the run of all the tests is left to the pull request's checks", /run of all the tests is left to the pull request's checks/],
-  ["to say that no review step and no qa step saw the change", /no review step and no qa step saw the change/],
+  ["to say that no review step saw the change", /no review step saw the change/],
   ["that its label is there for a small, urgent change of the human's, or for a test that failed in another card", /The label is there for one of two reasons: the human put it there for a small, urgent change[^\n]*, or hive made the card for a test that failed on another card's pull request[^\n]* and that that card's change didn't explain/],
   ["how to tell a card that hive made for a failed test", /`Made by hive for the failed case <hash>, in the repo <repo>\.`/],
   ["to find why such a test failed before it changes anything, and to fix the cause", /\*\*Find why the case failed before you change anything\*\*[^\n]*\n(?:[^\n]*\n)*?[^\n]*\*\*Fix the cause\.\*\*/],
@@ -340,8 +325,10 @@ test("the build step is nowhere told to run hive test with no areas", () => {
   assert.doesNotMatch(readFactory(DEFAULT).steps.build!.prompt, /(?<!Don't run )`hive test` (?:with|and) no areas/);
 });
 
-test("the review step is told that build ended with hive test --changed passing, and that the pull request's checks run all of the tests", () => {
-  assert.match(readFactory(DEFAULT).steps.review!.prompt, /The build step ended with `hive test --changed` passing on these commits, and the pull request's checks run all of the tests/);
+test("the review step is told that build ended with hive test --changed passing, and that the pull request's checks run all of the tests, so that it runs none", () => {
+  const { prompt } = readFactory(DEFAULT).steps.review!;
+  assert.match(prompt, /The build step ended with `hive test --changed` passing on these commits, and the pull request's checks run all of the tests, so run no tests\. Where a Done when item is shown by another command/);
+  assert.doesNotMatch(prompt, /run `hive test` once/);
 });
 
 test("the review step sends the work back whenever something must be fixed, however many reviews failed before", () => {
@@ -359,12 +346,7 @@ test("no step but fast and build is told that the build step ran all of the test
 });
 
 test("the pr step opens the pull request of a card that came from the fast step, and its description says what was left out", () => {
-  assert.match(readFactory(DEFAULT).steps.pr!.prompt, /A card that came from the fast step has no review hand-off and no run of all the tests to name[^\n]*description says so/);
-});
-
-test("the pr step lists under Proof the folder that qa kept and the items that qa saw work", () => {
-  const { prompt } = readFactory(DEFAULT).steps.pr!;
-  assert.match(prompt, /\*\*Proof:\*\*[^\n]*a folder where `hive test` kept Playwright's output[^\n]*For the folder of the qa step[^\n]*list each Done when item that it saw work/);
+  assert.match(readFactory(DEFAULT).steps.pr!.prompt, /A card that came from the fast step has no review hand-off and no run of all the tests to name[^\n]*description says so: that no review step saw the change, so that it waits for the human to merge it/);
 });
 
 /** Each row is what the pr step is told of a failed check that the card's change may not explain, and the rule that says so. */

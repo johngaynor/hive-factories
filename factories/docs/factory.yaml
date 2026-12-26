@@ -13,7 +13,6 @@ blueprint:
       x-hive:
         model: sonnet
         may: change             # it may change files, commit, push and open a pull request
-        services: none
       prompt: { file: stages/draft.md }
       outputs: What changed, and how each Done when item is met.
       to: proofread
@@ -22,7 +21,6 @@ blueprint:
       x-hive:
         model: opus
         may: read               # the only one that a worker other than the blueprint's can have
-        services: none
       prompt: { file: stages/proofread.md }
       inputs: The card, what the steps before handed off and the change, not the chat.
       outputs: Each Done when item, met or not, and what must be fixed.
@@ -34,7 +32,6 @@ blueprint:
       x-hive:
         model: sonnet
         may: change
-        services: none
       prompt: { file: stages/publish.md }
       outputs: The link to the pull request, or a fix for the editor to check.
       to:

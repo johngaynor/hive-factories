@@ -1,5 +1,6 @@
 // Checks that the docs factory still says what it must.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { REVIEW_ROLE, readFactory } from "../.hive-under-test/src/factory/factory.ts";
@@ -30,13 +31,17 @@ test("the docs factory reads as draft, proofread, publish, with a foreman and a 
       ],
     ],
   );
-  for (const { name, gates, web, subagents, findings, card, services, testsFirst, keepServices } of steps) {
-    assert.deepEqual({ gates, web, subagents, findings, card, services, testsFirst, keepServices }, { gates: [], web: false, subagents: false, findings: false, card: "", services: "none", testsFirst: false, keepServices: false }, name);
+  for (const { name, gates, web, subagents, findings, card, testsFirst } of steps) {
+    assert.deepEqual({ gates, web, subagents, findings, card, testsFirst }, { gates: [], web: false, subagents: false, findings: false, card: "", testsFirst: false }, name);
   }
   for (const { name, prompt } of [...steps, ...Object.values(factory.agents)]) assert.notEqual(prompt, "", `${name} has a prompt`);
   const names = ({ steps, agents }: typeof factory) => [...Object.keys(steps), ...Object.keys(agents)];
   const others = names(readFactory(DEFAULT));
   assert.deepEqual(names(factory).filter((name) => others.includes(name)), []);
+});
+
+test("the docs factory's factory.yaml asks for no local services, and speaks of none", () => {
+  assert.doesNotMatch(readFileSync(path.join(DOCS, "factory.yaml"), "utf8"), /services|stack|\bqa\b/i); // Read as text, since hive may pass over a key that it doesn't know.
 });
 
 /** Each row is a step of the docs factory, what it is told, and the rule that says so. */
