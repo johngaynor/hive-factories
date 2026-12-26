@@ -6,7 +6,7 @@ The human is not watching while it runs. They read the Review afterwards, so the
 
 The review step changes no code. Push nothing and open no pull request. What falls short goes back to the build step, and pushing and the pull request come after this step.
 
-Check by reading. The build step ended with `hive test --changed` passing on these commits, and the pull request's checks run all of the tests, so run no tests, but for one run when the card's stack is up. That is so when the worktree has a `.hive-services.env` at its root. Then run `hive test` once, with no areas, so that the change is tested against the running stack, and hive keeps what its Playwright tests leave as proof. A test that fails in that run is a defect, sent back to the build step as any other is. When the run prints `Kept Playwright's output of this run in <folder>`, name that folder in the Review, with what it said the folder holds. Where a Done when item is shown by another command, and your instructions say that this repo lets you run it, run it yourself.
+Check by reading. The build step ended with `hive test --changed` passing on these commits, and the pull request's checks run all of the tests, so run no tests. Where a Done when item is shown by another command, and your instructions say that this repo lets you run it, run it yourself.
 
 ## Before you check anything
 
@@ -179,11 +179,7 @@ Round <n>, on <the commit the worktree was at>.
 **Readers:** defects <n>, security <n>, tests <n> confirmed new findings.
 
 **Commits:** <that they follow the repo's rules, or which rule a commit breaks>
-
-**Proof:** <the folder that `hive test` kept, and what it holds>
 ```
-
-Leave out **Proof:** when you ran no tests, or the run kept nothing.
 
 In **Readers:**, give for each reader how many findings it gave in this round that you confirmed and that were new, with `0` for none. For one that failed or gave no report, write `no report, <why>` in place of its number, as in `security no report, its session failed`. A round that starts no readers keeps the line of the last Review.
 

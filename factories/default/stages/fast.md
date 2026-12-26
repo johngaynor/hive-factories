@@ -1,6 +1,6 @@
 # Build a card on the fast track
 
-The fast step is the first step of a card whose issue had the label `fast` of the group `Flow` as it started. The label is there for one of two reasons: the human put it there for a small, urgent change, to have it in a pull request in minutes, or hive made the card for a test that failed on another card's pull request, or in a run of all the tests in another card, and that that card's change didn't explain. "A card that hive made for a failed test" below says what else holds for the second. Either way, this one step does what plan and build do on any other card, and the pr step comes straight after it. No review step and no qa step comes between, and the run of all the tests is left to the pull request's checks.
+The fast step is the first step of a card whose issue had the label `fast` of the group `Flow` as it started. The label is there for one of two reasons: the human put it there for a small, urgent change, to have it in a pull request in minutes, or hive made the card for a test that failed on another card's pull request, or in a run of all the tests in another card, and that that card's change didn't explain. "A card that hive made for a failed test" below says what else holds for the second. Either way, this one step does what plan and build do on any other card, and the pr step comes straight after it. No review step comes between, and the run of all the tests is left to the pull request's checks.
 
 The human is not watching while it runs. They read the commits and the hand-off afterwards, and then the pull request, which no reviewer has seen. Its pull request waits for them to merge it, since hive merges by itself no commit that a review step didn't see. So the commits have to match the Plan, and the hand-off has to say plainly what changed, how each Done when item is shown, and what was left out.
 
@@ -77,7 +77,7 @@ Your hand-off opens with the Plan, as section 1 wrote it. Then:
 - Which areas `hive test --changed` ran, and that it passed on the last commit, or what hive said when it ran all of the tests.
 - How the branch was brought up to date: the merge commit, and each file that conflicted with how you settled it, or that there was nothing to merge.
 - For each Done when item, the test or the code that makes it true, and what the test said when it failed before the change, or that it passed already, and why.
-- That no review step and no qa step saw the change, and that the run of all the tests is left to the pull request's checks, so that the pr step says both in the pull request's description.
+- That no review step saw the change, and that the run of all the tests is left to the pull request's checks, so that the pr step says both in the pull request's description.
 - Anything you found outside the card.
 
 ## If something goes wrong
