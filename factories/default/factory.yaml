@@ -16,7 +16,7 @@ blueprint:
       x-hive:
         model: fable
         web: true               # the only step that can search the web and read pages
-        subagents: true         # its agent may start subagents, since it starts a reader for each line of inquiry, and reads pages through the subagent web-fetch. Only plan, build and review have this too
+        subagents: true         # its agent may start subagents, since it starts a reader for each line of inquiry, and reads pages through the subagent web-fetch. Only plan, build, review and pr have this too
         may: edit               # it may change files, but not commit, push or open a pull request, so a page that steers it can't have it push: read, edit or change
       prompt: { file: stages/research.md }
       outputs: The Research section, with what the human approved and turned down at its end.
@@ -71,6 +71,7 @@ blueprint:
       worker: foreman
       x-hive:
         model: sonnet
+        subagents: true         # it starts none, but hive lets only a step with this load a skill, and its agent loads pr-sent-back when the watch sent the card back
         may: change
         card: Flow/fast         # for a failed check that the change doesn't explain: each card is one failed test, so one fast step finds the cause and fixes it
       prompt: { file: stages/pr.md }
