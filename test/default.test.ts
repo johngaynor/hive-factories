@@ -10,6 +10,8 @@ import { checkParameters } from "./parameters.ts";
 import type { Shipped } from "./parameters.ts";
 
 const DEFAULT = path.join(import.meta.dirname, "../factories/default");
+/** The text of the foreman's skill pr-sent-back, which the pr step loads when the watch sent the card back. */
+const sentBack = () => readFileSync(path.join(DEFAULT, "workers/foreman/skills/pr-sent-back/SKILL.md"), "utf8");
 
 test("the default factory reads as plan, build, review, pr, with research first for a card with its label, and fast straight to pr for a card with its own", () => {
   const factory = readFactory(DEFAULT);
@@ -37,7 +39,7 @@ test("the default factory reads as plan, build, review, pr, with research first 
   assert.deepEqual(steps.map(({ model }) => model), ["fable", "opus", "opus", "opus", "opus", "sonnet"], "research runs on Fable, pr, the mechanical step, on Sonnet, and every other step on Opus");
   assert.equal(factory.steps.fast!.outputs, factory.steps.build!.outputs, "fast hands off what build does");
   assert.deepEqual(steps.filter(({ web }) => web).map(({ name }) => name), ["research"], "no step that builds or pushes reads strangers' pages");
-  assert.deepEqual(steps.filter(({ subagents }) => subagents).map(({ name }) => name), ["research", "plan", "build", "review"], "only research, which reads pages through one and has a reader for each line of inquiry, plan, which has a reader check its Plan cold, build, which has one reader look for defects before it hands off, and review, which has three readers, may start subagents");
+  assert.deepEqual(steps.filter(({ subagents }) => subagents).map(({ name }) => name), ["research", "plan", "build", "review", "pr"], "only research, which reads pages through one and has a reader for each line of inquiry, plan, which has a reader check its Plan cold, build, which has one reader look for defects before it hands off, review, which has three readers, and pr, which can load its skill only with this, may start subagents");
   assert.deepEqual(steps.map(({ name, may }) => [name, may]), [["research", "edit"], ["fast", "change"], ["plan", "change"], ["build", "change"], ["review", "read"], ["pr", "change"]], "the step that reads them may not push, and the reviewer may only read");
   assert.deepEqual(graphOf(factory).steps.map(({ may }) => may), steps.map(({ may }) => may), "the graph has them too");
   assert.deepEqual(steps.filter(({ findings }) => findings).map(({ name }) => name), ["plan", "build", "review"], "only plan, whose reader's confirmed gaps show whether it is worth its cost, build, for what its reader found, and review give their findings to the log");
@@ -349,7 +351,22 @@ test("the pr step opens the pull request of a card that came from the fast step,
   assert.match(readFactory(DEFAULT).steps.pr!.prompt, /A card that came from the fast step has no review hand-off and no run of all the tests to name[^\n]*description says so: that no review step saw the change, so that it waits for the human to merge it/);
 });
 
-/** Each row is what the pr step is told of a failed check that the card's change may not explain, and the rule that says so. */
+test("the pr step is told to load the skill pr-sent-back when the watch sent the card back, and keeps the rules that hold on every run", () => {
+  const { prompt } = readFactory(DEFAULT).steps.pr!;
+  assert.match(prompt, /\n## 4\. When the watch sends the card back\n\nWhen this step runs again because the watch sent the card back, also on the run after the review step has checked the fix, load the skill `factory:pr-sent-back` first and do what it says\. Push nothing before the review step has checked it\.\n\n## 5\. Hand off\n/);
+  for (const rule of [/never merge a pull request yourself, by any command, and never turn on auto-merge, by any command/, /Never run a failed check again to get past it, by any command/]) assert.match(prompt.split("\n## ")[0]!, rule);
+  assert.doesNotMatch(prompt, /### Back from the review step/);
+});
+
+test("the skill pr-sent-back has only a name and a description, which says when to load it", () => {
+  const top = parseYaml(splitTop(sentBack())!.top, "SKILL.md").data as { name: string; description: string };
+  assert.deepEqual(Object.keys(top).sort(), ["description", "name"]);
+  assert.equal(top.name, "pr-sent-back");
+  assert.ok(top.description.length <= 1024, "hive takes no longer one");
+  for (const when of [/hive's watch sends the card back to the pr step/, /a conflict with the default branch/, /a failed check/, /the human's review that asks for changes/, /the run after the review step has checked the fix/]) assert.match(top.description, when);
+});
+
+/** Each row is what the pr step is told, by the skill pr-sent-back, of a failed check that the card's change may not explain, and the rule that says so. */
 const UNEXPLAINED: [what: string, rule: RegExp][] = [
   ["to leave the pull request as it is and ask the human", /\*\*It does not\.\*\* [^\n]*change nothing and push nothing for it\. Hand off as needs-human, [^\n]*leave the pull request open, as it is/],
   ["to give one card for each case", /\*\*It does not\.\*\* [^\n]*give one card for each case that failed/],
@@ -361,26 +378,28 @@ const UNEXPLAINED: [what: string, rule: RegExp][] = [
 ];
 for (const [what, rule] of UNEXPLAINED) {
   test(`the pr step is told ${what}, after a failed check`, () => {
-    assert.match(readFactory(DEFAULT).steps.pr!.prompt, rule);
+    assert.match(sentBack(), rule);
   });
 }
 
-/** Each row is what the pr step is told of a finding that the Review left open, and the rule that says so. */
-const LEFT_OPEN: [what: string, rule: RegExp][] = [
-  ["that a finding left open doesn't hold the pull request back", /\n1\. Open nothing unless the Review passed the work\.[^\n]*A finding that the Review left open does not hold the pull request back/],
-  ["to list each finding left open in the description, after Done when", /\n   - \*\*Done when:\*\*[^\n]*\n   - \*\*Left open:\*\* only when the Review has a finding that ends in `left open`\. Each such finding as the Review has it, with its grade, its path and line and its scenario, under one line that says that the review step found these after its first round and did not send them back\.\n/],
-  ["to add a finding left open that is new when it runs again after a review", /### Back from the review step\n[^#]*\n   - \*\*Left open:\*\* when the Review has a finding left open that the description doesn't list yet/],
+const prPrompt = () => readFactory(DEFAULT).steps.pr!.prompt;
+/** Each row is what the pr step is told of a finding that the Review left open, the text that tells it, and the rule that says so. */
+const LEFT_OPEN: [what: string, text: () => string, rule: RegExp][] = [
+  ["that a finding left open doesn't hold the pull request back", prPrompt, /\n1\. Open nothing unless the Review passed the work\.[^\n]*A finding that the Review left open does not hold the pull request back/],
+  ["to list each finding left open in the description, after Done when", prPrompt, /\n   - \*\*Done when:\*\*[^\n]*\n   - \*\*Left open:\*\* only when the Review has a finding that ends in `left open`\. Each such finding as the Review has it, with its grade, its path and line and its scenario, under one line that says that the review step found these after its first round and did not send them back\.\n/],
+  ["to add a finding left open that is new when it runs again after a review", sentBack, /### Back from the review step\n[^#]*\n   - \*\*Left open:\*\* when the Review has a finding left open that the description doesn't list yet/],
 ];
-for (const [what, rule] of LEFT_OPEN) {
+for (const [what, text, rule] of LEFT_OPEN) {
   test(`the pr step is told ${what}`, () => {
-    assert.match(readFactory(DEFAULT).steps.pr!.prompt, rule);
+    assert.match(text(), rule);
   });
 }
 
 test("the pr step gives a pull request's description on stdin, and writes no file for it", () => {
   const { prompt } = readFactory(DEFAULT).steps.pr!;
   for (const command of [/`gh pr create [^`]*--body-file - <<'EOF'`/, /`gh pr edit [^`]*--body-file - <<'EOF'`/]) assert.match(prompt, command);
-  assert.doesNotMatch(prompt, /--body-file <file>|Write the description to a file/, "a file left in the worktree would keep it there after the merge");
+  assert.match(sentBack(), /`gh pr edit [^`]*--body-file - <<'EOF'`/);
+  for (const text of [prompt, sentBack()]) assert.doesNotMatch(text, /--body-file <file>|Write the description to a file/, "a file left in the worktree would keep it there after the merge");
 });
 
 /** Each row is a step of the default factory, and its rule for a fix of a test that never ends, which would hold a machine if it ran unchanged. */

@@ -7,6 +7,7 @@ The factories:
 - **`default`** takes a card through plan, build, review and pr, with a research step first or a fast track for a card with the label for it.
   - Its three scorers each say how a judge grades finished work: **Plan quality** grades the plan that the plan step hands off, **Build meets the card** the commits of the build step, and **Card done right** the whole card once it is through. A score is a measure, and stops no card.
   - Its automation **`update-readme`** starts a card, at plan, that brings the repo's `README.md` in line with what the code does now. `hive do update-readme` starts it, in a repo whose factory takes it from here with `automations: { include: [update-readme] }` in its import file, beside the bundle, since no bundle brings an automation.
+  - Its worker `foreman` has the skill **`pr-sent-back`**, which says what to do when hive's watch sends a card back to the pr step, for a conflict with the default branch, a failed check or the human's review that asks for changes. The agent loads it only on such a run, and on the run after the review step has checked the fix. It comes with the worker, so an import file names it nowhere. A factory that has a worker of its own do the pr step in place of `foreman` needs that worker to extend `base/foreman`, or it has no skill to load and isn't told what to do on such a run.
 - **`docs`** takes a card that changes only docs through draft, proofread and publish.
 - **`audit`** is for a read-only audit of a repo to extend. It has the one step, the agent and the rules for the report and the card, and the audit adds what to look for, in the slots `task` and `additional_instructions`. Nothing extends it yet.
 
@@ -33,12 +34,15 @@ factories/
     factory.yaml
     warp-factory-component-exports.yaml
     workers/<name>/worker.md
+    workers/<name>/skills/<skill>/SKILL.md
     stages/<step>.md
     scorers/<slug>/scorer.md
     automations/<name>/automation.md
 ```
 
 Only `default` has automations. Each is the text of a card, with the step that the card starts at.
+
+Only the `foreman` of `default` has a skill. Its agent sees it as `factory:<skill>`, and can load it only at a step with `subagents: true`.
 
 `warp-factory-component-exports.yaml` is the spec's export manifest. It has one bundle, named as the folder, that lists the folder's blueprint and all of its workers:
 
@@ -77,7 +81,7 @@ Either way, the factory extends the blueprint:
 blueprint: { extends: base/default }
 ```
 
-Each routine is a folder in `routines/`, with the same kinds of file, but no scorers and no automations:
+Each routine is a folder in `routines/`, with the same kinds of file, but no scorers, no automations and no skills:
 
 ```
 routines/
