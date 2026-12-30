@@ -39,7 +39,7 @@ test("the default factory reads as plan, build, review, pr, with research first 
   assert.deepEqual(steps.map(({ model }) => model), ["fable", "opus", "opus", "opus", "opus", "sonnet"], "research runs on Fable, pr, the mechanical step, on Sonnet, and every other step on Opus");
   assert.equal(factory.steps.fast!.outputs, factory.steps.build!.outputs, "fast hands off what build does");
   assert.deepEqual(steps.filter(({ web }) => web).map(({ name }) => name), ["research"], "no step that builds or pushes reads strangers' pages");
-  assert.deepEqual(steps.filter(({ subagents }) => subagents).map(({ name }) => name), ["research", "plan", "build", "review", "pr"], "only research, which reads pages through one and has a reader for each line of inquiry, plan, which has a reader check its Plan cold, build, which has one reader look for defects before it hands off, review, which has three readers, and pr, which can load its skill only with this, may start subagents");
+  assert.deepEqual(steps.filter(({ subagents }) => subagents).map(({ name }) => name), ["research", "plan", "build", "review", "pr"], "only research, which reads pages through one and has a reader for each line of inquiry, plan, which has a reader check its Plan cold, build, which has one reader look for defects before it hands off, review, which has four finders, and pr, which can load its skill only with this, may start subagents");
   assert.deepEqual(steps.map(({ name, may }) => [name, may]), [["research", "edit"], ["fast", "change"], ["plan", "change"], ["build", "change"], ["review", "read"], ["pr", "change"]], "the step that reads them may not push, and the reviewer may only read");
   assert.deepEqual(graphOf(factory).steps.map(({ may }) => may), steps.map(({ may }) => may), "the graph has them too");
   assert.deepEqual(steps.filter(({ findings }) => findings).map(({ name }) => name), ["plan", "build", "review"], "only plan, whose reader's confirmed gaps show whether it is worth its cost, build, for what its reader found, and review give their findings to the log");
@@ -103,62 +103,60 @@ test("no prompt of the default factory speaks of a qa step, of a card's running 
   }
 });
 
-/** Each row is what the review step is told of its three readers, and the rule that says so. */
-const READERS: [what: string, rule: RegExp][] = [
-  ["to finish its own pass before it starts them", /## 4\. Check the commits\n[^]*\n## 5\. Start three readers\n\nFinish your own pass first, sections 1 to 4[^\n]*Only then start three readers/],
-  ["to start all three at once, in the foreground", /three calls of the `Agent` tool in one message[^\n]*`run_in_background: false`/],
-  ["to start them in every round that looks for defects, over what that round looks at", /\*\*Every round that looks for defects starts them,\*\*[^\n]*the whole range the first time, only what changed since the last round on a later one, and only the fix when the pr step sent one/],
-  ["to start none in a round that checks nothing", /\*\*A round that checks nothing starts none,\*\*[^\n]*passes on the human's answer/],
-  ["to start them over the fix alone when the pr step sent one", /### When the pr step sent a fix\n[^#]*start the readers, as section 5 says, over the fix alone/],
-  ["what the defects reader looks for", /- \*\*Defects:\*\* [^\n]*breaks[^\n]*what calls it/],
-  ["what the security reader looks for", /- \*\*Security:\*\* [^\n]*reaches a command, a path or a query[^\n]*secret[^\n]*right/],
-  ["what the tests reader looks for", /- \*\*Tests:\*\* [^\n]*checks what it says[^\n]*no test covers[^\n]*repeats another/],
-  ["to give each what to read", /- \*\*What to read:\*\* [^\n]*git commands that show what this round looks at[^\n]*the code around each change/],
-  ["to tell each to only read", /- \*\*Only read\.\*\* Change no file/],
-  ["to tell each to run no tests", /- \*\*Run no tests,\*\* neither with `hive test` nor in any other way/],
-  ["to tell each to read no secret", /- \*\*Never read, print or copy a secret,\*\*[^\n]*`\.env`/],
-  ["to tell each to take the repo's rules from the default branch", /- \*\*Take the repo's rules from the default branch,\*\*[^\n]*`CLAUDE\.md`[^\n]*`REVIEW\.md`[^\n]*`git show origin\/main:REVIEW\.md`, never from the worktree/],
-  ["that a report is a finding only once it is checked against the code", /\*\*A report is a finding only once you have checked it against the code\.\*\*/],
-  ["to leave out what it can't confirm", /\*\*Leave out one that you can't confirm\.\*\*/],
-  ["to list nothing twice", /\*\*List nothing twice\.\*\*[^\n]*you, another reader or an earlier round found already/],
-  ["to name a reader that failed or gave no report, and go on", /\*\*A reader that failed or gave no report\*\*[^\n]*Name it in the Review[^\n]*go on without it/],
-  ["to say in the Review how many confirmed new findings each gave", /## 6\. Hand off\n[^]*\n\*\*Readers:\*\* defects <n>, security <n>, tests <n> confirmed new findings\.\n/],
-  ["to say of each item in findings who found it first", /\nGive in `findings` [^]*\nGive each item, of either kind, a `by`, which says who found it first: `reviewer`, `defects`, `security` or `tests`\./],
-  ["that what its own pass found is the reviewer's, even when a reader reports it too", /What you found in your own pass is the `reviewer`'s, even when a reader reports it too\./],
+/** Each row is what the review step is told of the four finders that it starts on a first review, and the rule that says so. */
+const FINDERS: [what: string, rule: RegExp][] = [
+  ["to start four finders in its first message, all at once, before it reads anything", /\n## 1\. Start the finders at once\n\nOn a first review, your first message makes four calls of the `Agent` tool, all in that one message, before you read anything else\./],
+  ["to start them in the foreground, with no model", /\nOn a first review, [^\n]*Each has the `subagent_type` `general-purpose` and `run_in_background: false`\. Give no model\./],
+  ["the four descriptions of the finders", /The `description`s are `Read the change`, `Read its reach`, `Read the tests` and `Check the items`\./],
+  ["what the finder of the change looks for", /\n- \*\*Read the change:\*\* "Find what is wrong in the changed code itself\. Read every hunk\.[^\n]*failure halfway[^\n]*interrupted[^\n]*runs twice or beside another[^\n]*every message to a user is true/],
+  ["what the finder of its reach looks for", /\n- \*\*Read its reach:\*\* "Find what the change breaks or gets wrong outside its own lines\. Read every caller, and everything that reads what it now writes[^\n]*input that reaches a command or path unchecked, and for a secret or a right that gets out\./],
+  ["what the finder of the tests looks for", /\n- \*\*Read the tests:\*\* "Find tests in the change that could fail on correct code[^\n]*and tests that would still pass if the behaviour they are for were broken\./],
+  ["what the finder of the items looks for, and to give it the items", /Give `Check the items` the Done when items and the Plan's Shown by lines too\.\n[^#]*\n- \*\*Check the items:\*\* "For each Done when item, find the code that does it and the test or output that shows it\./],
+  ["to tell all four to only read, run no tests, print no secret and start no subagents", /its own part below word for word, and then the shared part word for word\.[^]*\nShared part: "[^\n]*Only read: change no file, run no tests, print no secret, start no subagents, and run git as it is/],
+  ["to do the part of a finder that failed itself, and not start it again", /One that failed isn't started again: do its part yourself\./],
 ];
-for (const [what, rule] of READERS) {
-  test(`the review step is told ${what}`, () => {
-    assert.match(readFactory(DEFAULT).steps.review!.prompt, rule);
-  });
-}
 
-/** Each row is what the review step is told of what a round after the first sends back and what it leaves open, and the rule that says so. */
+/** Each row is what the review step is told of how it judges what the finders report, and the rule that says so. */
+const JUDGED: [what: string, rule: RegExp][] = [
+  ["to check each finding against the code", /\n\*\*Check each finding against the code before you give it\.\*\* Follow its trigger through the code yourself, and look for the line that would disprove it/],
+  ["to leave a finding out only when it can name the line that disproves it, and keep one that it can't settle", /\n\*\*Check each finding against the code[^\n]*Leave it out only when you can name that line\. When you can't settle whether it happens, keep it and say what you couldn't settle\./],
+  ["that code which doesn't do what an item says blocks", /\n- \*\*Blocks\.\*\* [^\n]*\n  - The code doesn't do what a Done when item says\.\n/],
+  ["that a wrong result, a crash, lost data, an untrue message or a security hole that is really reached blocks", /\n- \*\*Blocks\.\*\* [^\n]*\n(?:  - [^\n]*\n)*  - A wrong result, a crash, lost data, an untrue message to a user, or a security hole, that a realistic state or input reaches/],
+  ["that a test which can fail on correct code, or passes on broken behaviour, blocks", /\n- \*\*Blocks\.\*\* [^\n]*\n(?:  - [^\n]*\n)*  - A test that can fail on correct code, or that passes when the main behaviour of a Done when item is broken\.\n- \*\*Note\.\*\*/],
+  ["to send back nothing else, and that anything else true is a note", /So send back what would hurt someone, all of it at once, and nothing else\.[^]*\n- \*\*Note\.\*\* True, but no reason to hold the merge: /],
+  ["that a test that nobody saw fail is a note, and its item is met", /When only that is missing, it is a note and the item is met\.[^]*\n- \*\*Note\.\*\* [^\n]*a test that nobody saw fail/],
+  ["to read REVIEW.md from the default branch, and leave out what it says to", /\nRead the repo's `REVIEW\.md`, if it has one, with `git show origin\/main:REVIEW\.md`, never from the worktree\. Give no finding in a file under a path that its `## Ignore` lists, and none of a kind that its `## Don't nitpick` names\./],
+  ["to choose build when anything blocks or an item is not met, and else pr", /Choose `build` when anything blocks or an item is not met, else `pr`\./],
+  ["the grades of findings, and who found each first", /Give in `findings` one item for each new finding of this round, with the grade `Blocks` or `Note`, its class, and `by`, who found it first: `change`, `reach`, `tests`, `items`, `fix` or `reviewer`\. Give each item not met too, with the grade `Not met`\./],
+];
+
+/** Each row is what the review step is told of a round after the first, and the rule that says so. */
 const LATER_ROUNDS: [what: string, rule: RegExp][] = [
-  ["to grade a new finding of a later round as in any round", /### On a round after the first\n[^#]*\n- \*\*Grade a new finding as in any round,\*\* by "How to write a finding" and the repo's `REVIEW\.md`\./],
-  ["to send back a new Critical finding of a later round", /### On a round after the first\n[^#]*\n- \*\*A new Critical finding\*\* is sent back\./],
-  ["to send back a new Important finding of a later round only when the fix broke it, against the commit of the last Review", /\n- \*\*A new Important finding\*\* is sent back only when the fix broke it: the same input or state gave the right result at the commit that the last Review names in its line `Round <n>, on <commit>`, and gives a wrong one now\. Its scenario then says so, and names that commit\./],
-  ["to leave any other new Important finding of a later round open", /\n- \*\*Any other new Important finding\*\* is left open: it is listed in the Review and sends nothing back\./],
-  ["to leave open a fault in added code that makes nothing wrong that was right", /\*\*Any other new Important finding\*\*[^\n]*a fault in code that the round added which makes nothing wrong that was right at that commit, such as a case that the fix still doesn't cover/],
-  ["to leave open a fault in added text", /\*\*Any other new Important finding\*\*[^\n]*text that the round added, in the README, a doc, a `CLAUDE\.md`, a prompt or a comment/],
-  ["to leave open a missing test or test row", /\*\*Any other new Important finding\*\*[^\n]*a test or a test row that is missing for what the round added/],
-  ["to send back again a finding sent back before and not fixed, and a Done when item not met", /\n- \*\*A finding that an earlier round sent back and that is not fixed\*\* is sent back again\. So is a Done when item that is not met\./],
-  ["that the first review of a fix from the pr step counts as a first round", /\n- \*\*The first review of a fix that the pr step sent\*\* counts as a first round[^\n]*every Critical or Important finding in the fix is sent back\. The rules above hold from the second review of that fix\./],
-  ["to send the work back for a reader's finding by the same rules", /\*\*One that is confirmed and new is a finding of this round,\*\*[^\n]*by the rules under "On a round after the first"/],
-  ["the form of a finding left open, between the two others", /<scenario> Round <n>, sent back\.\n- \*\*<Grade>\*\* `<path>:<line>` <class of bug>: <scenario> Round <n>, left open\.\n- \*\*<Grade>\*\* `<path>:<line>` <class of bug>: <scenario> Round <n>\.\n/],
-  ["to carry over a finding left open as it was, and never send it back later", /\nList the findings most severe first[^\n]*in a later round, with `left open`[^\n]*A finding left open is carried over to later Reviews as it was, and is never sent back by a later round\./],
-  ["when nothing must be fixed", /\n- \*\*Nothing must be fixed\.\*\* Every Done when item is met or for the human, no finding of this round is sent back, and no finding sent back is still not fixed\. The work is ready for its pull request\.\n/],
-  ["when something must be fixed", /\n- \*\*Something must be fixed\.\*\* A Done when item is not met, a finding of this round is sent back, or one an earlier round sent back is not fixed\. The work goes back to the build step\. A Minor finding, and one left open, is listed in the Review and sends nothing back\.\n/],
+  ["to start one finder on a later round, in the foreground, with its description", /\n## On a later round\n\nCheck the fixes and nothing else\. Your first message makes one call of the `Agent` tool, with the `subagent_type` `general-purpose`, `run_in_background: false`, no model and the `description` `Read the fix`\./],
+  ["to start it over what changed since the last Review", /the shared part above, with `git diff <the commit that the last Review names>\.\.HEAD` as the diff\./],
+  ["that a new finding of a later round blocks or is a note by the same rules as in the first", /\n- A new finding is judged by what it does, not by when it was found: it blocks or is a note by the same rules as in the first round, also when an earlier round missed it\./],
+  ["to send back again what was sent back and isn't fixed, and an item still not met", /\n- What was sent back and isn't fixed is sent back again\. So is an item that is still not met\.\n/],
+  ["that the first review of a fix by the pr step is round 1", /\nThe round is 1 the first time, or for the first review of a fix by the pr step, and one more each time the work was sent back since\./],
 ];
-for (const [what, rule] of LATER_ROUNDS) {
+for (const [what, rule] of [...FINDERS, ...JUDGED, ...LATER_ROUNDS]) {
   test(`the review step is told ${what}`, () => {
     assert.match(readFactory(DEFAULT).steps.review!.prompt, rule);
   });
 }
 
-test("the reviewer may start only the three readers of the review step", () => {
+test("the reviewer may start only the finders of the review step", () => {
   const { prompt } = readFactory(DEFAULT).agents.reviewer!;
-  assert.match(prompt, /\*\*Start no subagents but the three readers\*\* that the review step names/);
+  assert.match(prompt, /\n- \*\*Start no subagents but the finders\*\* that the review step names, with the `Agent` tool and never with `Workflow`\. The review stays yours: check what they report, and decide yourself what goes in the Review and where the card goes next\.$/m);
   assert.doesNotMatch(prompt, /\*\*Start no subagents\.\*\*/);
+});
+
+test("no file of the default factory speaks of three readers of the review step, or of a finding left open", () => {
+  const files = readdirSync(DEFAULT, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile());
+  assert.notDeepEqual(files, []);
+  for (const { parentPath, name } of files) {
+    const file = path.join(parentPath, name);
+    assert.doesNotMatch(readFileSync(file, "utf8"), /three readers|left open/i, file);
+  }
 });
 
 /** Each row is what the research step is told of its readers, one for each line of inquiry, and the rule that says so. */
@@ -269,6 +267,8 @@ const BUILD: [what: string, rule: RegExp][] = [
   ["to let hive test --changed run all of the tests where it can't pick areas", /Where it can't pick them, it runs all of the tests by itself, and says why[^\n]*Let it/],
   ["to hand off which areas hive test --changed ran and that it passed, or what hive said when it ran them all", /\n- Which areas `hive test --changed` ran as your last run, and that it passed on the last commit, or what hive said when it ran all of the tests\./],
   ["to hand off that the run of all the tests is left to the pull request's checks", /\n- That the run of all the tests is left to the pull request's checks\./],
+  ["to write each new test first and see it fail", /\n1\. Take its test from the Plan's Shown by line for that item\. Write the test first where the Plan names one, and run its area to see it fail for the reason you expect\. Note what it said\./],
+  ["to hand off what each new test said when it failed", /\n- For each Done when item, [^\n]*and what the test said when it failed before the change, or that it passed already, and why\./],
 ];
 for (const [what, rule] of BUILD) {
   test(`the build step is told ${what}`, () => {
@@ -327,16 +327,20 @@ test("the build step is nowhere told to run hive test with no areas", () => {
   assert.doesNotMatch(readFactory(DEFAULT).steps.build!.prompt, /(?<!Don't run )`hive test` (?:with|and) no areas/);
 });
 
-test("the review step is told that build ended with hive test --changed passing, and that the pull request's checks run all of the tests, so that it runs none", () => {
+test("the build step is not told that the reviewer sends an item back because its test was not seen to fail", () => {
+  assert.doesNotMatch(readFactory(DEFAULT).steps.build!.prompt, /not seen to fail|The reviewer sends back an item/);
+});
+
+test("the review step is told that the build step's tests passed on the commit, and that the pull request's checks run them all, so that it runs none", () => {
   const { prompt } = readFactory(DEFAULT).steps.review!;
-  assert.match(prompt, /The build step ended with `hive test --changed` passing on these commits, and the pull request's checks run all of the tests, so run no tests\. Where a Done when item is shown by another command/);
+  assert.match(prompt, /Change no code, push nothing and run no tests: the build step's tests passed on this commit, and the pull request's checks run them all\.\n\nWhen a Done when item is shown by a command other than the tests, and your instructions say that this repo lets you run it, run it yourself\./);
   assert.doesNotMatch(prompt, /run `hive test` once/);
 });
 
 test("the review step sends the work back whenever something must be fixed, however many reviews failed before", () => {
   const prompt = readFileSync(path.join(DEFAULT, "stages/review.md"), "utf8");
   for (const rule of [/second failed review/i, /failed reviews/i, /sent back once before/i]) assert.doesNotMatch(prompt, rule);
-  for (const item of [/^- \*\*A refused command leaves an item unshown\.\*\*/m, /^- \*\*Nothing must be fixed\.\*\*/m, /^- \*\*Something must be fixed\.\*\*[^\n]*The work goes back to the build step\./m]) assert.match(prompt, item);
+  assert.match(prompt, /Choose `build` when anything blocks or an item is not met, else `pr`\. The one exception is an item that can only be shown by a command that was refused/);
 });
 
 test("no step but fast and build is told that the build step ran all of the tests", () => {
@@ -383,13 +387,14 @@ for (const [what, rule] of UNEXPLAINED) {
 }
 
 const prPrompt = () => readFactory(DEFAULT).steps.pr!.prompt;
-/** Each row is what the pr step is told of a finding that the Review left open, the text that tells it, and the rule that says so. */
-const LEFT_OPEN: [what: string, text: () => string, rule: RegExp][] = [
-  ["that a finding left open doesn't hold the pull request back", prPrompt, /\n1\. Open nothing unless the Review passed the work\.[^\n]*A finding that the Review left open does not hold the pull request back/],
-  ["to list each finding left open in the description, after Done when", prPrompt, /\n   - \*\*Done when:\*\*[^\n]*\n   - \*\*Left open:\*\* only when the Review has a finding that ends in `left open`\. Each such finding as the Review has it, with its grade, its path and line and its scenario, under one line that says that the review step found these after its first round and did not send them back\.\n/],
-  ["to add a finding left open that is new when it runs again after a review", sentBack, /### Back from the review step\n[^#]*\n   - \*\*Left open:\*\* when the Review has a finding left open that the description doesn't list yet/],
+/** Each row is what the pr step is told of a finding of the Review, which blocks or is a note, the text that tells it, and the rule that says so. */
+const NOTES: [what: string, text: () => string, rule: RegExp][] = [
+  ["that a finding that blocks and isn't marked fixed holds the pull request back", prPrompt, /\n1\. Open nothing unless the Review passed the work\. If an item in it is \*\*Not met\.\*\*, or a finding under \*\*Blocks:\*\* isn't marked `fixed`, the work has not passed: push nothing/],
+  ["that a note doesn't hold the pull request back", prPrompt, /\n1\. Open nothing unless the Review passed the work\.[^\n]*A finding under \*\*Notes:\*\* does not hold the pull request back/],
+  ["to list each note in the description, after Done when", prPrompt, /\n   - \*\*Done when:\*\*[^\n]*\n   - \*\*Notes:\*\* only when the Review has a finding under \*\*Notes:\*\*\. Each such finding as the Review has it, under one line that says that the review step found these and did not send them back\.\n/],
+  ["to add a note that is new when it runs again after a review", sentBack, /### Back from the review step\n[^#]*and each new note, [^#]*\n   - \*\*Notes:\*\* when the Review has a finding under \*\*Notes:\*\* that the description doesn't list yet/],
 ];
-for (const [what, text, rule] of LEFT_OPEN) {
+for (const [what, text, rule] of NOTES) {
   test(`the pr step is told ${what}`, () => {
     assert.match(text(), rule);
   });
@@ -406,7 +411,7 @@ test("the pr step gives a pull request's description on stdin, and writes no fil
 const NEVER_ENDS: [step: string, rule: RegExp][] = [
   ["plan", /\*\*When the card records a test that never ends,\*\* [^\n]*the card's record of the hang shows that it failed before the change/],
   ["build", /\*\*When the card records a test that never ends,\*\* don't run that test unchanged/],
-  ["review", /\*\*When the card records a test that never ends,\*\* take that record as the failure before the change/],
+  ["review", /A new test has to have been seen to fail before the change[^\n]*unless the card records that it hangs/],
 ];
 for (const [step, rule] of NEVER_ENDS) {
   test(`the ${step} step takes the card's record of a test that never ends as its failure before the change`, () => {
@@ -435,7 +440,7 @@ const PARAMETERS: Shipped[] = [
   ["pr", "issue_link", "closes", "give that link on the next line.", "Put no word such as `Closes` or `Fixes` before it, since that would close the issue when the pull request merges.", "Put `Closes` before it, so that the issue closes when the pull request merges.", "- **Try it:**"],
   ["plan", "more_done_when_rules", "- **Name the customer.** Each item says who it is for.", "A card that stops at the API can't be checked by anyone using the product.", "", "- **Name the customer.** Each item says who it is for.", "If you end up with more than seven items,"],
   ["plan", "additional_instructions", { text: BRITISH }, "what you already tried. Don't work around it.", "", BRITISH, "## Example"],
-  ["review", "review_leave_out", "Leave out only style.", "Put the most severe first.", "Leave out style, preferences and anything you could not tie to a failure, but for a repeated test case.", "Leave out only style.", "## 4. Check the commits"],
+  ["review", "review_leave_out", "Leave out only style.", "such as a difference from a design, blocks.", "Leave out style and preferences.", "Leave out only style.", "## Hand off"],
 ];
 test("each parameter that the default factory declares reads as its default with nothing given, and can be filled by a factory that extends it", (t) => {
   checkParameters(t, DEFAULT, "default", PARAMETERS);

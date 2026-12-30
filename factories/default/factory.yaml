@@ -58,7 +58,7 @@ blueprint:
       worker: reviewer          # a separate agent
       x-hive:
         model: opus
-        subagents: true         # it starts three readers of the change, for defects, security and tests, after its own pass
+        subagents: true         # it starts four finders of what is wrong at once, or one on a later round, and checks what they report
         may: read               # the only one that a worker other than the blueprint's can have
         findings: true          # the grade and class of each finding, and who found it first, go to hive's log
       prompt: { file: stages/review.md }

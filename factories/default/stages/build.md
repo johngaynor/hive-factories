@@ -39,8 +39,6 @@ Work through the Done when items in order, one at a time. In a later round, work
 - **Make the change first,** before you run any area that the test is in, or all the tests. Then run the test's area, and see it end and pass. The failure before the change is the hang that the card records.
 - **If that run hangs too, the fix doesn't work.** Don't run the same code again. Look for the cause by reading, as section 3 says of a run that hive ended, and change the code before the next run. When you find no cause, hand off as failed, with what you tried.
 
-**When the reviewer says that a test was not seen to fail,** take the item's change out of the code, run the test's area to see it fail, and put the change back. Never use `git stash` for it: the worktrees of all cards share it. Don't do this for a test whose hang the card records: leave the change in, and say in your hand-off where the card records the hang.
-
 **Before you add a test case, read the cases in its file.** When one takes the same path as the new case and differs only in an input, such as a step name, a command or a bad value, add the new input as a row of that case, making the case table-driven if it is not yet, rather than a case of its own. When one already checks all that the new case would, add no case. Where the Plan named a case of its own, say so when you hand off, as a detail where you followed the code rather than the Plan.
 
 Stay inside the Plan. Build this Plan, not a better one you could write now:
@@ -155,7 +153,7 @@ When the commits are made, hand off:
 - How the branch was brought up to date with origin's default branch before that last run: the merge commit, and each file that conflicted with how you settled it, or that git merged it with no conflict, or that there was nothing to merge, so no merge commit was made.
 - Which areas `hive test --changed` ran as your last run, and that it passed on the last commit, or what hive said when it ran all of the tests.
 - That the run of all the tests is left to the pull request's checks.
-- For each Done when item, in the Plan's order, the test or the code that makes it true, and what the test said when it failed before the change, or that it passed already, and why. The reviewer sends back an item whose new test has neither. For a test that never ends, which you didn't run unchanged, say instead that the failure before the change is the hang that the card records, with what the card says of it, and that the test's area ended and passed after the change.
+- For each Done when item, in the Plan's order, the test or the code that makes it true, and what the test said when it failed before the change, or that it passed already, and why. For a test that never ends, which you didn't run unchanged, say instead that the failure before the change is the hang that the card records, with what the card says of it, and that the test's area ended and passed after the change.
 - What the reader found, as one of these lines: `**Reader:** <n> findings confirmed: <n> fixed, <n> Minor left.`, `**Reader:** no report, <why>.` or `**Reader:** not started, the round made no commit.` Under it, each confirmed finding, in the form that section 3 gives, ending with `fixed in <commit>` or `left`.
 - Any detail where you followed the code rather than the Plan.
 - Any Done when item you could not show to be true, and why. For one that the human agreed to leave unshown, give the refused command and what they answered.

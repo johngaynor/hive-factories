@@ -43,10 +43,10 @@ The card's title says which test is to be fixed. Its text has, in this order:
 Once the review step has passed the fix, this step runs again to push it. Do what **Before you push anything** says, and merge nothing in beyond that: if the default branch has moved on again, the watch sees any conflict.
 
 1. Push the card's branch, as section 3 says.
-2. Add a line for the fix at the end of the pull request's description, and each finding newly left open, and leave its title and the rest as they are. Give the whole description, with what you added in it, with `gh pr edit --body-file - <<'EOF'`, on stdin and with no file, as section 3 says. Put the heading in the first time:
+2. Add a line for the fix at the end of the pull request's description, and each new note, and leave its title and the rest as they are. Give the whole description, with what you added in it, with `gh pr edit --body-file - <<'EOF'`, on stdin and with no file, as section 3 says. Put the heading in the first time:
    - **Brought up to date:** for a conflict. The merge commit, and the files that conflicted.
    - **Fixed after a failed check:** for a failed check. The check, the case that failed, the commit that fixed it and what the fix changed.
    - **Changed after your review:** for the human's review. What it asked for, and the commits that changed it, with what each changed.
-   - **Left open:** when the Review has a finding left open that the description doesn't list yet. Add it to that section, which goes after **Done when:**, as section 3 says.
+   - **Notes:** when the Review has a finding under **Notes:** that the description doesn't list yet. Add it to that section, which goes after **Done when:**, as section 3 says.
 
 When the branch had no pull request yet, as for a conflict before the first push, go on with section 3 instead.
