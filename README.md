@@ -22,11 +22,11 @@ The routines, each with the `description` in its `factory.yaml`:
 - **`security`**: Looks through the repo for security vulnerabilities on the latest commit of the default branch, and gives one card that lists each with how it could be used and how bad it is
 - **`test-analysis`**: Runs the repo's tests 3 times at once on the latest commit of the default branch, reads its last 30 days of runs, and gives one card that says where the runs lose time, such as a long tail, a slow start, idle processors, a slow test file, a slow machine or a long wait in line
 
-hive still runs its own copies of the routines, until it imports these.
+hive runs each of these from here, at the commit of this repo that its checkout names.
 
 ## Layout
 
-Each factory is a folder in `factories/`, whole by itself, as a factory is in hive today:
+Each factory is a folder in `factories/`, whole by itself:
 
 ```
 factories/
