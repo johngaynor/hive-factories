@@ -52,7 +52,7 @@ These are no promises, so leave them out:
 
    A promise about a routine goes by these rules, and not by those above for a factory. It is imported when no test asserts any of it, it says what the routine's steps, prompts or workers do, and both of these hold: this repo's `routines/source.yaml` has a `source` that names another repo, and `routines/` in this repo has no folder of that routine's name. Open `routines/source.yaml` to see that it does, and don't look for the other repo.
 
-   A routine that has its own folder in `routines/` is this repo's own code: a promise about it is not shown rather than imported, also when that folder has an `imports/` file, or when `routines/source.yaml` names a routine of the same name. So is a promise about `routines/source.yaml` itself, or about how this repo reads it.
+   A routine that has its own folder in `routines/` is this repo's own code: a promise about it is not shown rather than imported, also when that folder has an `imports/` file, or when `routines/source.yaml` names a routine of the same name. So is a promise about `routines/source.yaml` itself, or about how this repo reads it. So is one that this repo's own files keep, or do otherwise, also when the routine is imported: what they do is this repo's code.
 4. For each promise that is in part or not shown, read the code, and give it one of these three kinds:
    - **the code does it:** the code does what the doc says, and no test shows it, or not all of it.
    - **the doc says more than the code:** the doc says more than the code does, or something other than it. Say what the code does.
