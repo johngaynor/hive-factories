@@ -92,24 +92,32 @@ routines/
     stages/<step>.md
 ```
 
-A routine in hive can import one of them in the same way, with two files:
+hive reads all of them through one file in its own checkout, which names one commit of this repo:
 
 ```yaml
-# routines/dead-code/imports/base.yaml, in hive
+# routines/source.yaml
+source: johngaynor/hive-factories@<the commit's 40-character SHA>
+path: routines
+```
+
+A repo's own routine can import one of them as a factory does, with two files in its folder in that repo's `routines/`:
+
+```yaml
+# routines/my-routine/imports/base.yaml
 source: johngaynor/hive-factories@<the commit's 40-character SHA>
 path: routines/dead-code
 bundles: [dead-code]
 ```
 
 ```yaml
-# routines/dead-code/factory.yaml, in hive
+# routines/my-routine/factory.yaml
 blueprint: { extends: base/dead-code }
 ```
 
 With selectors in place of the bundle, the import file is:
 
 ```yaml
-# routines/dead-code/imports/base.yaml, in hive
+# routines/my-routine/imports/base.yaml
 source: johngaynor/hive-factories@<the commit's 40-character SHA>
 path: routines/dead-code
 blueprints: { include: [dead-code] }
@@ -122,7 +130,7 @@ Each factory and each routine has exactly one worker with `workerRole: foreman`,
 
 hive's own keys in a `factory.yaml`, such as `model` and `may` on a step, are under `x-hive`, as the spec recommends for a runtime's own settings. So what is here needs a hive that reads `x-hive`, as the one that `hive-commit` names does.
 
-What is here tells agents what to do, so a space or a routine in hive names a commit, and gets a change only when it names a newer one.
+What is here tells agents what to do, so a space, hive's `routines/source.yaml` or a routine that imports one of these names a commit, and gets a change only when it names a newer one.
 
 ## Tests
 
