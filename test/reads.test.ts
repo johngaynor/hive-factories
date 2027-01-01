@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { FactoryError, readFactory, readRoutine } from "../.hive-under-test/src/factory/factory.ts";
 
 const FACTORIES = path.join(import.meta.dirname, "../factories");
-const ROUTINES = path.join(import.meta.dirname, "../routines");
+const ROUTINES = path.join(import.meta.dirname, "../factories/default/routines");
 const foldersIn = (folder: string) => readdirSync(folder, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map(({ name }) => name);
 const names = foldersIn(FACTORIES);
 const routines = foldersIn(ROUTINES);
