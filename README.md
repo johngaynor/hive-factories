@@ -57,31 +57,45 @@ bundles:
     workers: [foreman, reviewer]
 ```
 
-A space's factory imports one of them by its folder, at one commit, and extends its blueprint. The import selects the parts by the bundle's name:
+A space's factory imports one of them by its folder, at one commit, and extends its blueprint. `hive space factory <space> --extend <name>` gives the space such a factory, which extends `factories/<name>` at the newest commit of this repo, and has the space's `hive.yaml` name it. With `default` as the name, it writes two files in the space's folder, `~/.hive/spaces/<space>/`. The first is the import, which selects the blueprint and the workers by the bundle's name:
 
 ```yaml
-# imports/base.yaml
+# factories/default/imports/base.yaml
 source: johngaynor/hive-factories@<the commit's 40-character SHA>
 path: factories/default
 bundles: [default]
+automations: { include: [update-readme] }
+scorers: { include: [Build meets the card, Card done right, Plan quality] }
 ```
 
-Or it selects each part by its own name, which comes to the same:
+No bundle brings an automation or a scorer, so the file selects each of them by its name. `docs` has neither, so the file for it has neither line.
+
+An import written by hand can also select the blueprint and each worker by its own name, which comes to the same:
 
 ```yaml
-# imports/base.yaml
+# factories/default/imports/base.yaml
 source: johngaynor/hive-factories@<the commit's 40-character SHA>
 path: factories/default
 blueprints: { include: [default] }
 workers: { include: [foreman, reviewer] }
+automations: { include: [update-readme] }
+scorers: { include: [Build meets the card, Card done right, Plan quality] }
 ```
 
-Either way, the factory extends the blueprint:
+The second file is the factory, which extends the blueprint, and is the same with either import:
 
 ```yaml
-# factory.yaml
-blueprint: { extends: base/default }
+# factories/default/factory.yaml
+schemaVersion: "0.2.0"
+name: Default
+repositories: []
+workerDefaults:
+  harness: { type: claude-code, model: "" }
+blueprint:
+  extends: base/default
 ```
+
+`hive space update <space>` moves such a factory to the newest commit of this repo. It puts that commit in the import files of the space's own factories that its `hive.yaml` names, adds the automations and scorers that are new there, and takes out those that are gone.
 
 Each routine is a folder in `factories/default/routines/`, with the same kinds of file, but no scorers, no automations and no skills:
 
@@ -126,7 +140,7 @@ Each factory and each routine has exactly one worker with `workerRole: foreman`,
 
 hive's own keys in a `factory.yaml`, such as `model` and `may` on a step, are under `x-hive`, as the spec recommends for a runtime's own settings. So what is here needs a hive that reads `x-hive`, as the one that `hive-commit` names does.
 
-What is here tells agents what to do, so a space or a routine that imports one of these names a commit, and gets a change only when it names a newer one.
+What is here tells agents what to do, so a space or a routine that imports one of these names a commit, and gets a change only when it names a newer one. For a space, `hive space update <space>` names the newest. For a repo's own routine, put the new commit's SHA in its import file by hand.
 
 ## Tests
 
