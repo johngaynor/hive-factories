@@ -5,13 +5,12 @@ import path from "node:path";
 import { test } from "node:test";
 import { readFactory, readRoutine } from "../.hive-under-test/src/factory/factory.ts";
 
-const FOLDER = path.join(import.meta.dirname, "../routines");
+const FOLDER = path.join(import.meta.dirname, "../factories/default/routines");
 
 /** Each row is a routine that is here, with its one step, the agent of that, what the step's prompt says of running the tests, what no prompt of it may name, how many merged pull requests hive gives its agent, over how many days it gives the repo's runs of the tests, and whether its agent may start subagents. */
 const ROUTINES: [routine: string, step: string, agent: string, runs: RegExp, never: RegExp | null, pulls: number, uses: number, subagents: boolean][] = [
   ["flaky-tests", "judge", "judge", /Run `hive test` 10 times, and start all 10 runs at once/, null, 0, 0, false],
   ["security", "audit", "auditor", /Run no tests/, /hive/i, 0, 0, false],
-  ["guard", "check", "checker", /Run no tests/, null, 0, 0, false],
   ["lessons", "read", "reader", /Run no tests/, null, 100, 0, false],
   ["promises", "verify", "verifier", /Run no tests/, /hive/i, 0, 0, false],
   ["test-analysis", "analyse", "analyst", /Run `hive test` 3 times, and start all 3 runs at once/, null, 0, 30, false],
@@ -19,7 +18,7 @@ const ROUTINES: [routine: string, step: string, agent: string, runs: RegExp, nev
   ["dead-code", "find", "finder", /Run no tests/, /hive/i, 0, 0, true],
 ];
 
-test("the folders in routines/ are those of the routines checked here", () => {
+test("the folders in factories/default/routines/ are those of the routines checked here", () => {
   const folders = readdirSync(FOLDER, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map(({ name }) => name);
   assert.deepEqual(folders.sort(), ROUTINES.map(([routine]) => routine).sort());
 });

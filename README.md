@@ -16,13 +16,12 @@ The routines, each with the `description` in its `factory.yaml`:
 - **`dead-code`**: Finds the code, tests, files and dependencies that nothing in the repo uses, on the latest commit of the default branch, and gives one card that lists them to check and clean up
 - **`doc-promises`**: Maps every promise in the repo's README and docs to the test that shows it, on the latest commit of the default branch, and gives one card that lists each promise that no test shows, those where the doc says more than the code first
 - **`flaky-tests`**: Runs the repo's tests many times on the latest commit of the default branch, and gives one card that lists each test that passes in some runs and fails in others
-- **`guard`**: Reads what keeps hive's agents in bounds, on the latest commit of the default branch, and gives one card that lists each promise of docs/what-an-agent-can-do.md that doesn't hold
 - **`lessons`**: Reads the repo's last 100 merged pull requests for the faults that keep coming back, and gives one card that proposes a line for REVIEW.md or a CLAUDE.md for each one seen on 3 or more
 - **`promises`**: Reads what the repo's README.md promises, on the latest commit of the default branch, and gives one card that lists each promise that the code breaks or that no test shows
 - **`security`**: Looks through the repo for security vulnerabilities on the latest commit of the default branch, and gives one card that lists each with how it could be used and how bad it is
 - **`test-analysis`**: Runs the repo's tests 3 times at once on the latest commit of the default branch, reads its last 30 days of runs, and gives one card that says where the runs lose time, such as a long tail, a slow start, idle processors, a slow test file, a slow machine or a long wait in line
 
-hive runs each of these from here, at the commit of this repo that its checkout names.
+They are in `default`. A factory that extends it gets each of them, at the commit of this repo that its import file names, and `hive do` runs them in the repos whose cards go through that factory.
 
 ## Layout
 
@@ -38,9 +37,12 @@ factories/
     stages/<step>.md
     scorers/<slug>/scorer.md
     automations/<name>/automation.md
+    routines/<name>/
 ```
 
 Only `default` has automations. Each is the text of a card, with the step that the card starts at.
+
+Only `default` has routines, too. What is in the folder of each is below.
 
 Only the `foreman` of `default` has a skill. Its agent sees it as `factory:<skill>`, and can load it only at a step with `subagents: true`.
 
@@ -81,10 +83,10 @@ Either way, the factory extends the blueprint:
 blueprint: { extends: base/default }
 ```
 
-Each routine is a folder in `routines/`, with the same kinds of file, but no scorers, no automations and no skills:
+Each routine is a folder in `factories/default/routines/`, with the same kinds of file, but no scorers, no automations and no skills:
 
 ```
-routines/
+factories/default/routines/
   <name>/
     factory.yaml
     warp-factory-component-exports.yaml
@@ -92,20 +94,14 @@ routines/
     stages/<step>.md
 ```
 
-hive reads all of them through one file in its own checkout, which names one commit of this repo:
-
-```yaml
-# routines/source.yaml
-source: johngaynor/hive-factories@<the commit's 40-character SHA>
-path: routines
-```
+A factory whose blueprint extends that of `default` gets all of them, at the commit that its import file names, with nothing to select. A routine of its own with the same name takes the place of the one here.
 
 A repo's own routine can import one of them as a factory does, with two files in its folder in that repo's `routines/`:
 
 ```yaml
 # routines/my-routine/imports/base.yaml
 source: johngaynor/hive-factories@<the commit's 40-character SHA>
-path: routines/dead-code
+path: factories/default/routines/dead-code
 bundles: [dead-code]
 ```
 
@@ -119,7 +115,7 @@ With selectors in place of the bundle, the import file is:
 ```yaml
 # routines/my-routine/imports/base.yaml
 source: johngaynor/hive-factories@<the commit's 40-character SHA>
-path: routines/dead-code
+path: factories/default/routines/dead-code
 blueprints: { include: [dead-code] }
 workers: { include: [finder] }
 ```
@@ -130,7 +126,7 @@ Each factory and each routine has exactly one worker with `workerRole: foreman`,
 
 hive's own keys in a `factory.yaml`, such as `model` and `may` on a step, are under `x-hive`, as the spec recommends for a runtime's own settings. So what is here needs a hive that reads `x-hive`, as the one that `hive-commit` names does.
 
-What is here tells agents what to do, so a space, hive's `routines/source.yaml` or a routine that imports one of these names a commit, and gets a change only when it names a newer one.
+What is here tells agents what to do, so a space or a routine that imports one of these names a commit, and gets a change only when it names a newer one.
 
 ## Tests
 

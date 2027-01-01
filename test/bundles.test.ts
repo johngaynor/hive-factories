@@ -18,9 +18,9 @@ const MANIFEST = "warp-factory-component-exports.yaml";
 const SHA = "1".repeat(40);
 const foldersIn = (folder: string) => readdirSync(folder, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map(({ name }) => name).sort();
 
-for (const kind of ["factories", "routines"]) {
-  for (const name of foldersIn(path.join(ROOT, kind))) {
-    const at = `${kind}/${name}`;
+for (const { all, ofRoutine } of [{ all: "factories", ofRoutine: false }, { all: "factories/default/routines", ofRoutine: true }]) {
+  for (const name of foldersIn(path.join(ROOT, all))) {
+    const at = `${all}/${name}`;
     const workers = foldersIn(path.join(ROOT, at, "workers"));
 
     test(`hive reads an import of ${at} by its bundle as it reads one by its blueprint and workers`, (t) => {
@@ -32,8 +32,8 @@ for (const kind of ["factories", "routines"]) {
       const readBy = (text: string) => {
         withImports(folder, { "base.yaml": text });
         // The folder that a factory is expanded into is named by the hash of its files, so the same folder has the same files.
-        const plain = expanded(folder, { fetch: false, ofRoutine: kind === "routines" });
-        return { plain, read: kind === "routines" ? readOwnRoutine(folder, { fetch: false }) : readFactory(plain) };
+        const plain = expanded(folder, { fetch: false, ofRoutine });
+        return { plain, read: ofRoutine ?readOwnRoutine(folder, { fetch: false }) : readFactory(plain) };
       };
       const bySelectors = readBy(importing(SHA, name, workers.join(", "), at));
       const byBundle = readBy(`source: acme/parts@${SHA}\npath: ${at}\nbundles: [${name}]\n`);
