@@ -34,7 +34,7 @@ Check the commits against the repo's rules for commits too. A broken one is a no
 
 ## On a later round
 
-Check the fixes, and every other commit that came onto the card's branch since the last Review. List them all with `git log --oneline <the commit that the last Review names>..HEAD --not origin/main`, with the repo's own default branch in place of `main`, and check each, also one that no hand-off names: hive counts all that is on the branch now as reviewed, and that can hold commits that someone pushed to the branch on GitHub, which no step has read. A clean merge of the default branch shows nothing of its own in `git show`, and needs no reading.
+Check the fixes, and every other commit that came onto the card's branch since the last Review. List them all with `git log --oneline <the commit that the last Review names>..HEAD --not origin/main`, with the repo's own default branch in place of `main`, and check each, also one that no hand-off names: hive counts all that is on the branch now as reviewed, and that can hold commits that someone pushed to the branch on GitHub, which no step has read. Read a merge with `git show --remerge-diff`, since plain `git show` leaves out each place where it took one side as it was, such as one that drops what the default branch did. Only a merge for which that shows no change needs no reading.
 
 With no Review before, as for a card from the fast step that the watch sent back, both ranges start at the default branch: `git log --oneline origin/main..HEAD`, and `git diff origin/main...HEAD` as the finder's diff.
 
@@ -42,7 +42,7 @@ Then make one call of the `Agent` tool, with the `subagent_type` `general-purpos
 
 - One line on what the change is for.
 - What the last Review sent back, word for word, or, after a fix by the pr step, what its hand-off says was wrong or asked for.
-- The list of commits, with "Read each of these commits in full with `git show`, as new code that nobody has read, beside the fix."
+- The list of commits, with "Read each of these commits in full with `git show`, and a merge with `git show --remerge-diff`, as new code that nobody has read, beside the fix."
 - "Say for each thing that was sent back, wrong or asked for whether it is fixed, at every place that the same mistake occurs. Then find what the fix and each of these commits break or get wrong, in their own lines, in what calls them and in their tests."
 - The shared part above, with that `git log` as its log and `git diff <the commit that the last Review names>..HEAD` as its diff.
 
