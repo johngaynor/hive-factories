@@ -132,13 +132,13 @@ const JUDGED: [what: string, rule: RegExp][] = [
 
 /** Each row is what the review step is told of a round after the first, and the rule that says so. */
 const LATER_ROUNDS: [what: string, rule: RegExp][] = [
-  ["to list and check every commit since the last Review on a later round, also one that no hand-off names, and why", /\n## On a later round\n\nCheck the fixes, and every other commit that came onto the card's branch since the last Review\. List them all with `git log --oneline <the commit that the last Review names>\.\.HEAD --not origin\/main`, [^\n]*and check each, also one that no hand-off names: hive counts all that is on the branch now as reviewed, and that can hold commits that someone pushed to the branch on GitHub, which no step has read\./],
+  ["to list and check every commit since the last Review on a later round, also one that no hand-off names, and why", /\n## On a later round\n\nCheck the fixes, and every other commit that came onto the card's branch since the last Review\. List them all with `git log --oneline <the commit that the last Review names>\.\.HEAD \^origin\/main`, [^\n]*and check each, also one that no hand-off names: hive counts all that is on the branch now as reviewed, and that can hold commits that someone pushed to the branch on GitHub, which no step has read\./],
   ["that a fix by the pr step has every commit that it lists as what changed, and not only those of the fix", /\n- \*\*A fix by the pr step,\*\* [^\n]*Go by "On a later round" too, with those commits, and every other one that it has you list, as what changed\./],
   ["to start both ranges at the default branch with no Review before", /\nWith no Review before, [^\n]*both ranges start at the default branch: `git log --oneline origin\/main\.\.HEAD`, and `git diff origin\/main\.\.\.HEAD` as the finder's diff\./],
   ["to start one finder on a later round, in the foreground, with its description", /\n## On a later round\n[^#]*\nThen make one call of the `Agent` tool, with the `subagent_type` `general-purpose`, `run_in_background: false`, no model and the `description` `Read the fix`\./],
   ["to give that finder what was sent back, or what the pr step says was wrong or asked for", /\n- What the last Review sent back, word for word, or, after a fix by the pr step, what its hand-off says was wrong or asked for\.\n/],
-  ["to give that finder the list of commits, each to be read in full as new code", /\n- The list of commits, with "Read each of these commits in full with `git show`, and a merge with `git show --remerge-diff`, as new code that nobody has read, beside the fix\."\n/],
-  ["to pass over a merge only when git makes the same by itself, which plain git show doesn't tell", /\nCheck the fixes, [^\n]*Read a merge with `git show --remerge-diff`, since plain `git show` leaves out each place where it took one side as it was, such as one that drops what the default branch did\. Only a merge for which that shows no change needs no reading\.\n/],
+  ["to give that finder the list of commits, each to be read in full as new code", /\n- The list of commits, with "Read each of these commits in full with `git show`, as new code that nobody has read, beside the fix\. For a merge, compare `git diff <merge>\^2 <merge>` with `git diff <merge>\^2\.\.\.<merge>\^1`, and read each change that only one of them has\."\n/],
+  ["to pass over a merge only when it has just what its two sides did, which git show doesn't tell", /\nFor a merge among them, compare `git diff <merge>\^2 <merge>`, [^\n]*with `git diff <merge>\^2\.\.\.<merge>\^1`, [^\n]*`git show` doesn't do for this, since it leaves out each place where the merge took one side as it was, such as one that drops what the default branch did\. Only a merge for which the two have the same changes needs no reading, [^\n]*Read each change that only one of them has\.\n/],
   ["to have that finder look for what the fix and each of the commits break", /Then find what the fix and each of these commits break or get wrong, in their own lines, in what calls them and in their tests\."\n/],
   ["to start it over what changed since the last Review", /\n- The shared part above, with that `git log` as its log and `git diff <the commit that the last Review names>\.\.HEAD` as its diff\.\n/],
   ["to read each of those commits itself", /\nWhen it is back, read that diff and each of those commits yourself/],
@@ -155,6 +155,10 @@ for (const [what, rule] of [...FINDERS, ...JUDGED, ...LATER_ROUNDS]) {
 
 test("no sentence of the review step limits a later round to the fixes alone", () => {
   assert.doesNotMatch(readFactory(DEFAULT).steps.review!.prompt, /Check the fixes and nothing else|what the fix didn't touch|unless the fix changed its code|with those commits as what changed/);
+});
+
+test("the review step is given no git command that is refused at a step that may only read", () => {
+  assert.doesNotMatch(readFactory(DEFAULT).steps.review!.prompt, /--not\b|--remerge-diff/); // hive allows such a step no git of its own, and Claude Code takes neither of these as one that only reads.
 });
 
 test("the reviewer may start only the finders of the review step", () => {
