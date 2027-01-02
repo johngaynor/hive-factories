@@ -10,7 +10,7 @@ Tell it from the hand-offs that you were given, before you call any tool:
 
 - **The first review of the build step's work.** Do all of what follows, over `git diff origin/main...HEAD`, with the repo's own default branch in place of `main`.
 - **A later round,** after a review sent the work back. Go by "On a later round" below, and start one finder and not four.
-- **A fix by the pr step,** which its hand-off names the commits of. Go by "On a later round" too, with those commits as what changed. For a merge that had conflicts, check that the result keeps what each side did, also where the two meet outside the files that conflicted. For a failed check, that the fix doesn't just hide it. For the human's review, that each thing it asks for is made.
+- **A fix by the pr step,** which its hand-off names the commits of. Go by "On a later round" too, with those commits, and every other one that it has you list, as what changed. For a merge that had conflicts, check that the result keeps what each side did, also where the two meet outside the files that conflicted. For a failed check, that the fix doesn't just hide it. For the human's review, that each thing it asks for is made.
 - **The human's answer to what you asked.** Look only at the items that it was about, start no finder, and keep the rest of the last Review and its round. When they said to go on without the command, the item is **For the human.**
 
 ## 1. Start the finders at once
@@ -34,13 +34,25 @@ Check the commits against the repo's rules for commits too. A broken one is a no
 
 ## On a later round
 
-Check the fixes and nothing else. Your first message makes one call of the `Agent` tool, with the `subagent_type` `general-purpose`, `run_in_background: false`, no model and the `description` `Read the fix`. Give it one line on what the change is for, what the last Review sent back, word for word, "Say for each whether it is fixed, at every place that the same mistake occurs. Then find what the fix itself breaks or gets wrong, in its own lines, in what calls them and in its tests.", and the shared part above, with `git diff <the commit that the last Review names>..HEAD` as the diff.
+Check the fixes, and every other commit that came onto the card's branch since the last Review. List them all with `git log --oneline <the commit that the last Review names>..HEAD ^origin/main`, with the repo's own default branch in place of `main`, and check each, also one that no hand-off names: hive counts all that is on the branch now as reviewed, and that can hold commits that someone pushed to the branch on GitHub, which no step has read.
 
-When it is back, read that diff yourself, and check what it found as in section 2. Then:
+For a merge among them, compare `git diff <merge>^2 <merge>`, what it has beyond the side that was merged in, with `git diff <merge>^2...<merge>^1`, what the card's side did since the two parted. `git show` doesn't do for this, since it leaves out each place where the merge took one side as it was, such as one that drops what the default branch did. Only a merge for which the two have the same changes in the same places needs no reading. Line numbers can differ, and so can an unchanged line around a change, where the side that was merged in changed it. Read each change that only one of them has, or that sits in another place, such as another function.
+
+With no Review before, as for a card from the fast step that the watch sent back, both ranges start at the default branch: `git log --oneline origin/main..HEAD`, and `git diff origin/main...HEAD` as the finder's diff.
+
+Then make one call of the `Agent` tool, with the `subagent_type` `general-purpose`, `run_in_background: false`, no model and the `description` `Read the fix`. Give it, in this order:
+
+- One line on what the change is for.
+- What the last Review sent back, word for word, or, after a fix by the pr step, what its hand-off says was wrong or asked for.
+- The list of commits, with "Read each of these commits in full with `git show`, as new code that nobody has read, beside the fix. For a merge, compare `git diff <merge>^2 <merge>` with `git diff <merge>^2...<merge>^1`, and read each change that only one of them has, or that sits in another place, such as another function."
+- "Say for each thing that was sent back, wrong or asked for whether it is fixed, at every place that the same mistake occurs. Then find what the fix and each of these commits break or get wrong, in their own lines, in what calls them and in their tests."
+- The shared part above, with that `git log` as its log and `git diff <the commit that the last Review names>..HEAD` as its diff.
+
+When it is back, read that diff and each of those commits yourself, and check what it found as in section 2. Then:
 
 - What was sent back and isn't fixed is sent back again. So is an item that is still not met.
-- A new finding is judged by what it does, not by when it was found: it blocks or is a note by the same rules as in the first round, also when an earlier round missed it. Don't go looking again through what the fix didn't touch.
-- Keep each item that was met, unless the fix changed its code or its test. Give no finding of an earlier round again as a new one.
+- A new finding, in the fix or in any of those commits alike, is judged by what it does, not by when it was found: it blocks or is a note by the same rules as in the first round, also when an earlier round missed it. Don't go looking again through what neither the fix nor any of those commits touched.
+- Keep each item that was met, unless the fix or any of those commits changed its code or its test. Give no finding of an earlier round again as a new one.
 
 ## What sends the work back
 

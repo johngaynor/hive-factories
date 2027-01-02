@@ -12,7 +12,7 @@ The human merges, or, where the repo has asked hive's watch for that, GitHub doe
 2. Run `git branch --show-current`. If you are on the repo's default branch, push nothing and hand off as failed, saying where you are.
 3. Run `git status`. The review step leaves nothing uncommitted, and nothing uncommitted goes into a pull request. If the worktree has changes, push nothing, and hand off as failed, naming its changed files.
 4. Run `git fetch origin`, then `git log --oneline origin/main..HEAD`, with the repo's own default branch in place of `main`. If it shows nothing, there is nothing to open. Hand off as failed, saying so.
-5. When this step has pushed the branch before, run `git log --oneline HEAD..origin/<branch>`, with the card's own branch. If it lists commits, the branch is ahead on GitHub: hive's watch merges the default branch into it there when a check fails, and a human may have added to it. Take them in with `git merge origin/<branch>` before you change or push anything, or your push is refused. If files are in conflict, settle them as section 2 says for the default branch.
+5. When this step has pushed the branch before, run `git log --oneline HEAD..origin/<branch>`, with the card's own branch. If it lists commits, the branch is ahead on GitHub: hive's watch merges the default branch into it there when a check fails, and a human may have added to it. Before you take them in, run `git log --oneline HEAD..origin/<branch> --not origin/main` too, and note each commit it lists that isn't the watch's merge of the default branch, for your hand-off: no step has read it. A merge for which `git show --remerge-diff` shows a change isn't the watch's. Then take them in with `git merge origin/<branch>` before you change or push anything, or your push is refused. If files are in conflict, settle them as section 2 says for the default branch.
 
 ## 1. Read how the repo takes a pull request
 
@@ -70,8 +70,8 @@ When this step runs again because the watch sent the card back, also on the run 
 
 ## 5. Hand off
 
-- **With a fix for the review step to check,** hand off what was wrong, the commits of the fix, and what each changed. For a merge, name the files that conflicted and say how you settled each. The review step comes next.
-- **With everything pushed,** hand off the link to the pull request, what is left to the human in it, and Try it in short form. When the watch sent the card back, open with what was wrong, or what the review asked for, and what you did about it. Don't say who merges it: that is the human's, or GitHub's or hive's watch's once the checks have passed, and you can't tell which.
+- **With a fix for the review step to check,** hand off what was wrong, the commits of the fix, and what each changed. For a merge, name the files that conflicted and say how you settled each. Also name each commit that you noted as taken in from the card's branch on GitHub, and say that no step has read it. The review step comes next.
+- **With everything pushed,** hand off the link to the pull request, what is left to the human in it, and Try it in short form. When the watch sent the card back, open with what was wrong, or what the review asked for, and what you did about it. Also name each commit that you noted as taken in from the card's branch on GitHub and that no review step has come after, and say that no step has read it. Don't say who merges it: that is the human's, or GitHub's or hive's watch's once the checks have passed, and you can't tell which.
 - **With a failed check that the change does not explain,** hand off as needs-human, as section 4 says, with the cards in `cards`, where the end of this step has a place for them. Ask the human what to do with the pull request meanwhile, with what you recommend first.
 
 ## If something goes wrong
