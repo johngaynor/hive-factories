@@ -6,7 +6,7 @@ This is section 4 of the pr step's prompt. Section 2, section 3 and **Before you
 
 ## 4. When the watch sends the card back
 
-This step runs again when the watch saw something wrong with the open pull request, or the human's review of it asks for changes. What it saw, or what the review says, is under the hand-off it came after. Before a failed check reaches you, the watch may have merged the default branch into the card's branch on GitHub, so the worktree can lack commits that the pull request has. Do what **Before you push anything** says, which takes them in, then put right what the watch saw, or make what the review asks for, and nothing else.
+This step runs again when the watch saw something wrong with the open pull request, or the human's review of it asks for changes. What it saw, or what the review says, is under the hand-off it came after. Before a failed check reaches you, the watch may have merged the default branch into the card's branch on GitHub, so the worktree can lack commits that the pull request has. Do what **Before you push anything** says, which takes them in, then put right what the watch saw, or make what the review asks for, and nothing else. Note each commit that you take in so and that isn't the watch's merge of the default branch, and name it in your hand-off, both with a fix for the review step and with everything pushed, since no step has read it.
 
 **It conflicts with the default branch.** The default branch has moved on, and GitHub can't merge the two as they are. Merge it in as section 2 says.
 

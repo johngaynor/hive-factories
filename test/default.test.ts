@@ -132,9 +132,17 @@ const JUDGED: [what: string, rule: RegExp][] = [
 
 /** Each row is what the review step is told of a round after the first, and the rule that says so. */
 const LATER_ROUNDS: [what: string, rule: RegExp][] = [
-  ["to start one finder on a later round, in the foreground, with its description", /\n## On a later round\n\nCheck the fixes and nothing else\. Your first message makes one call of the `Agent` tool, with the `subagent_type` `general-purpose`, `run_in_background: false`, no model and the `description` `Read the fix`\./],
-  ["to start it over what changed since the last Review", /the shared part above, with `git diff <the commit that the last Review names>\.\.HEAD` as the diff\./],
-  ["that a new finding of a later round blocks or is a note by the same rules as in the first", /\n- A new finding is judged by what it does, not by when it was found: it blocks or is a note by the same rules as in the first round, also when an earlier round missed it\./],
+  ["to list and check every commit since the last Review on a later round, also one that no hand-off names, and why", /\n## On a later round\n\nCheck the fixes, and every other commit that came onto the card's branch since the last Review\. List them all with `git log --oneline <the commit that the last Review names>\.\.HEAD --not origin\/main`, [^\n]*and check each, also one that no hand-off names: hive counts all that is on the branch now as reviewed, and that can hold commits that someone pushed to the branch on GitHub, which no step has read\./],
+  ["that a fix by the pr step has every commit that it lists as what changed, and not only those of the fix", /\n- \*\*A fix by the pr step,\*\* [^\n]*Go by "On a later round" too, with those commits, and every other one that it has you list, as what changed\./],
+  ["to start both ranges at the default branch with no Review before", /\nWith no Review before, [^\n]*both ranges start at the default branch: `git log --oneline origin\/main\.\.HEAD`, and `git diff origin\/main\.\.\.HEAD` as the finder's diff\./],
+  ["to start one finder on a later round, in the foreground, with its description", /\n## On a later round\n[^#]*\nThen make one call of the `Agent` tool, with the `subagent_type` `general-purpose`, `run_in_background: false`, no model and the `description` `Read the fix`\./],
+  ["to give that finder what was sent back, or what the pr step says was wrong or asked for", /\n- What the last Review sent back, word for word, or, after a fix by the pr step, what its hand-off says was wrong or asked for\.\n/],
+  ["to give that finder the list of commits, each to be read in full as new code", /\n- The list of commits, with "Read each of these commits in full with `git show`, as new code that nobody has read, beside the fix\."\n/],
+  ["to have that finder look for what the fix and each of the commits break", /Then find what the fix and each of these commits break or get wrong, in their own lines, in what calls them and in their tests\."\n/],
+  ["to start it over what changed since the last Review", /\n- The shared part above, with that `git log` as its log and `git diff <the commit that the last Review names>\.\.HEAD` as its diff\.\n/],
+  ["to read each of those commits itself", /\nWhen it is back, read that diff and each of those commits yourself/],
+  ["that a new finding of a later round blocks or is a note by the same rules as in the first, in the fix and in any of those commits", /\n- A new finding, in the fix or in any of those commits alike, is judged by what it does, not by when it was found: it blocks or is a note by the same rules as in the first round, also when an earlier round missed it\. Don't go looking again through what neither the fix nor any of those commits touched\.\n/],
+  ["to look again at an item that was met when the fix or any of those commits changed its code or its test", /\n- Keep each item that was met, unless the fix or any of those commits changed its code or its test\./],
   ["to send back again what was sent back and isn't fixed, and an item still not met", /\n- What was sent back and isn't fixed is sent back again\. So is an item that is still not met\.\n/],
   ["that the first review of a fix by the pr step is round 1", /\nThe round is 1 the first time, or for the first review of a fix by the pr step, and one more each time the work was sent back since\./],
 ];
@@ -143,6 +151,10 @@ for (const [what, rule] of [...FINDERS, ...JUDGED, ...LATER_ROUNDS]) {
     assert.match(readFactory(DEFAULT).steps.review!.prompt, rule);
   });
 }
+
+test("no sentence of the review step limits a later round to the fixes alone", () => {
+  assert.doesNotMatch(readFactory(DEFAULT).steps.review!.prompt, /Check the fixes and nothing else|what the fix didn't touch|unless the fix changed its code|with those commits as what changed/);
+});
 
 test("the reviewer may start only the finders of the review step", () => {
   const { prompt } = readFactory(DEFAULT).agents.reviewer!;
@@ -394,7 +406,14 @@ const NOTES: [what: string, text: () => string, rule: RegExp][] = [
   ["to list each note in the description, after Done when", prPrompt, /\n   - \*\*Done when:\*\*[^\n]*\n   - \*\*Notes:\*\* only when the Review has a finding under \*\*Notes:\*\*\. Each such finding as the Review has it, under one line that says that the review step found these and did not send them back\.\n/],
   ["to add a note that is new when it runs again after a review", sentBack, /### Back from the review step\n[^#]*and each new note, [^#]*\n   - \*\*Notes:\*\* when the Review has a finding under \*\*Notes:\*\* that the description doesn't list yet/],
 ];
-for (const [what, text, rule] of NOTES) {
+/** Each row is what the pr step is told of a commit that someone pushed to the card's branch on GitHub, the text that tells it, and the rule that says so. */
+const TAKEN_IN: [what: string, text: () => string, rule: RegExp][] = [
+  ["to note each commit that isn't the watch's merge before it takes them in, since no step has read it", prPrompt, /\n5\. [^\n]*Before you take them in, run `git log --oneline HEAD\.\.origin\/<branch> --not origin\/main` too, and note each commit it lists that isn't the watch's merge of the default branch, for your hand-off: no step has read it\. [^\n]*`git merge origin\/<branch>`/],
+  ["to name each such commit with a fix for the review step to check", prPrompt, /\n- \*\*With a fix for the review step to check,\*\* [^\n]*Also name each commit that you noted as taken in from the card's branch on GitHub, and say that no step has read it\./],
+  ["to name each such commit that no review came after with everything pushed", prPrompt, /\n- \*\*With everything pushed,\*\* [^\n]*Also name each commit that you noted as taken in from the card's branch on GitHub and that no review step has come after, and say that no step has read it\./],
+  ["to note and name each such commit when the watch sent the card back", sentBack, /\n## 4\. When the watch sends the card back\n\n[^\n]*Note each commit that you take in so and that isn't the watch's merge of the default branch, and name it in your hand-off, both with a fix for the review step and with everything pushed, since no step has read it\.\n/],
+];
+for (const [what, text, rule] of [...NOTES, ...TAKEN_IN]) {
   test(`the pr step is told ${what}`, () => {
     assert.match(text(), rule);
   });
